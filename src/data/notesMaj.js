@@ -16,6 +16,15 @@ export const SIGNATURE_MOT = 'À vos barres…'
 
 export const NOTES_MAJ = [
   {
+    date: '30 novembre 2026',
+    titre: 'Plusieurs séances en cours',
+    points: [
+      'Tu peux commencer une séance, aller en voir une autre puis revenir : tout ce que tu as coché ou noté t\'attend. Une séance commencée est marquée « En cours » dans la liste.',
+      'Une séance que tu ouvres juste pour regarder n\'est plus enregistrée : tant que rien n\'est coché, il ne se passe rien.',
+      'Une séance enregistrée par erreur se supprime à nouveau depuis son onglet Historique.'
+    ]
+  },
+  {
     date: '26 novembre 2026',
     titre: 'Mobilité et étirements',
     points: [

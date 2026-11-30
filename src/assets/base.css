@@ -104,6 +104,13 @@
   color: var(--color-text-secondary);
   border: 1px solid var(--color-border);
 }
+/* Séance commencée, pas encore validée (liste et calendrier de l'athlète) */
+.badge-en-cours {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text-strong);
+  border: 1px solid var(--color-warning-border);
+  font-weight: 600;
+}
 
 .type-badge {
   display: inline-flex;

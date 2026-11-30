@@ -82,6 +82,9 @@
               {{ labelType(occ.seance.type_seance) }}
             </span>
             <span class="ps-count">{{ occ.seance.exercices?.length || 0 }} exercices</span>
+            <span v-if="enCours[occ.seance.id] && !occ.fait" class="badge badge-en-cours">
+              <i class="ti ti-player-play"></i> En cours · {{ enCours[occ.seance.id].faits }}/{{ enCours[occ.seance.id].total }}
+            </span>
           </div>
           <div class="ps-note" v-if="occ.dateFait && occ.dateFait.split('T')[0] !== jourSelectionne">
             Faite le {{ formatCourt(occ.dateFait) }}
@@ -116,6 +119,9 @@
               {{ labelType(seance.type_seance) }}
             </span>
             <span class="ps-count">{{ seance.exercices?.length || 0 }} exercices</span>
+            <span v-if="enCours[seance.id]" class="badge badge-en-cours">
+              <i class="ti ti-player-play"></i> En cours · {{ enCours[seance.id].faits }}/{{ enCours[seance.id].total }}
+            </span>
           </div>
         </div>
         <i class="ti ti-chevron-right ps-chevron"></i>
@@ -145,7 +151,9 @@ export default {
     // { 'creneau||lundi ISO': [dates ISO des séances validées, croissantes] }
     // — le rattachement est hebdomadaire : une séance faite avec un jour de
     // retard reste celle de son créneau.
-    faites: { type: Object, default: () => ({}) }
+    faites: { type: Object, default: () => ({}) },
+    // Séances commencées et pas encore validées : { [seanceId]: { faits, total } }
+    enCours: { type: Object, default: () => ({}) }
   },
   setup(props) {
     const labelType = (t) => LABELS_TYPE[t] || LABELS_TYPE.musculation

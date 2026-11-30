@@ -28,22 +28,20 @@
 
     <!-- Une seule bannière à la fois : elles sont toutes fixées en bas
          d'écran et se superposeraient.
-         La reprise, elle, est bloquante : tant qu'on n'a pas tranché, la
-         saisie en attente et celle qu'on démarrerait s'écraseraient l'une
-         l'autre — il faut donc répondre avant de toucher à l'app. -->
+         La reprise n'est plus bloquante : chaque séance garde sa propre
+         saisie (cf. brouillons), ouvrir une autre séance n'écrase rien. -->
     <!-- Rien ne s'ouvre sous le voile « code de votre préparateur » :
          les propositions arrivent une fois l'appli débloquée. -->
     <template v-if="!authStore.sansPrepa">
       <PopupBanniere
         v-if="brouillonPropose"
-        bloquant
         icone="ti-player-play"
         titre="Reprendre la séance là où vous l'avez quittée ?"
         :sous-titre="sousTitreBrouillon"
         texte-oui="Reprendre"
-        texte-non="Abandonner"
+        texte-non="Plus tard"
         @oui="reprendreBrouillon"
-        @non="abandonnerBrouillon"
+        @non="ecarterReprise"
       />
       <PopupBanniere
         v-else-if="popupRessenti"
@@ -231,6 +229,7 @@
               :creneaux="creneaux"
               :planning="planning"
               :faites="seancesFaites"
+              :en-cours="enCoursParSeance"
               @ouvrir="ouvrirDepuisPlanning"
               @modifier="modalPlanning = true"
             />
@@ -250,6 +249,10 @@
                   <div class="seance-card-titre-ligne">
                     <span class="seance-card-titre">{{ seance.nom }}</span>
                     <span class="badge badge-today" v-if="estAujourdhuiSeance(seance)">Aujourd'hui</span>
+                    <!-- Commencée, pas encore validée : sa saisie l'attend -->
+                    <span v-if="enCoursParSeance[seance.id]" class="badge badge-en-cours">
+                      <i class="ti ti-player-play"></i> En cours · {{ enCoursParSeance[seance.id].faits }}/{{ enCoursParSeance[seance.id].total }}
+                    </span>
                   </div>
                   <div class="seance-card-meta">
                     <span class="type-badge" :class="`type-badge-${seance.type_seance || 'musculation'}`">
@@ -516,6 +519,18 @@
                   </span>
                 </div>
               </div>
+
+              <!-- Une séance enregistrée par erreur (ou en double) se retire
+                   d'ici : ses séries, et son ressenti / sa charge -->
+              <button
+                type="button"
+                class="btn btn-sm histo-supprimer"
+                :disabled="suppressionEnCours"
+                @click="supprimerTentativeAffichee"
+              >
+                <i class="ti ti-trash"></i>
+                {{ suppressionEnCours ? 'Suppression…' : 'Supprimer cette séance' }}
+              </button>
             </template>
           </div>
 
@@ -1203,18 +1218,34 @@ const CHAMPS_REALISES = {
 }
 const champsRealises = (type) => CHAMPS_REALISES[type] || CHAMPS_REALISES.musculation
 
-// Brouillon de séance : ce qui est tapé pendant une séance ne part au serveur
-// qu'au moment de « Valider la séance ». Fermer l'app avant — ou une mise à
-// jour du service worker — faisait tout perdre. On garde donc la saisie en
-// cours en local et on propose de la reprendre au lancement suivant.
-const CLE_BROUILLON = 'athletia:seance-en-cours'
+// Séances en cours : la saisie de chaque séance commencée et pas encore
+// validée est gardée en local, une par séance — l'athlète peut en mener
+// plusieurs de front, en consulter une autre au milieu, fermer l'app : rien
+// ne se perd. Une séance seulement ouverte (rien coché, rien tapé) ne laisse
+// aucune trace. Les séries cochées partent aussi au serveur tout de suite
+// (cf. toggleGroupeDone) ; ce brouillon garde le reste (valeurs tapées,
+// identifiant de la tentative) pour la reprendre telle quelle.
+const CLE_SEANCES_EN_COURS = 'athletia:seances-en-cours'
+// Ancien format : une seule séance en cours. Lu une fois pour la reprise, puis effacé.
+const CLE_BROUILLON_V1 = 'athletia:seance-en-cours'
 // Programme épinglé par l'athlète : celui qui s'ouvre au lancement.
 const CLE_EPINGLE = 'athletia:programme-epingle'
 // Récap de la semaine déjà vu : lundi (ISO) de la semaine où il l'a été.
 const CLE_RECAP_VU = 'athletia:recap-vu'
-// Au-delà, une séance interrompue n'a plus de sens à reprendre : le brouillon
-// est ignoré puis effacé plutôt que de proposer une reprise vieille d'une semaine.
+// Au-delà (sans y toucher), une séance interrompue n'a plus de sens à
+// reprendre : le brouillon est effacé plutôt que de traîner une semaine. Les
+// séries cochées, elles, restent dans l'historique.
 const DUREE_BROUILLON_MS = 48 * 60 * 60 * 1000
+
+// Retire des logs les tentatives en cours (session_id dans enCours) et celles
+// où aucune série n'est faite. Partagé par l'historique et le calcul des
+// séances faites, qui doivent voir les mêmes tentatives.
+const sansTentativesEnCours = (logs, enCours) => {
+  const cle = (l) => `${l.seance?.nom || ''}||${l.session_id || l.date.split('T')[0]}`
+  const retenus = logs.filter(l => !enCours.has(l.session_id))
+  const avecUneFaite = new Set(retenus.filter(l => l.fait).map(cle))
+  return retenus.filter(l => avecUneFaite.has(cle(l)))
+}
 
 export default {
   components: {
@@ -1226,11 +1257,10 @@ export default {
     const programmeActif = ref(null)
     const seances = ref([])
     const seanceActive = ref(null)
+    // Tentative de la séance ouverte : son identifiant et sa saisie
+    // (logs.value). Copiées dans brouillons dès que quelque chose est coché
+    // ou tapé, et rechargées de là quand on rouvre cette séance.
     const sessionSaisieId = ref(null)
-    // Id de la séance dont la saisie locale (logs.value) est en cours mais pas
-    // encore validée — permet de la reprendre telle quelle en repassant par la
-    // liste et en rouvrant la même séance, sans perdre ce qui a été rempli.
-    const seanceEnCoursId = ref(null)
     const logs = ref({})
     // Séries restées au bord de la route à la dernière validation : tant que
     // ce message est là, la séance n'est ni marquée faite ni son brouillon effacé.
@@ -1273,69 +1303,143 @@ export default {
     const api = useApi()
     const authStore = useAuthStore()
 
-    // --- Brouillon de saisie (local, jamais envoyé au serveur) ---
+    // --- Séances en cours (brouillons locaux, un par séance) ---
+    // { [seanceId]: { programmeId, seanceNom, sessionSaisieId, logs,
+    //   horodatage (début), modifie, repriseEcartee } }
+    const brouillons = ref({})
     // Proposition de reprise affichée au lancement, null sinon.
     const brouillonPropose = ref(null)
 
-    const effacerBrouillon = () => {
-      try {
-        localStorage.removeItem(CLE_BROUILLON)
-      } catch (e) {
-        console.error('Erreur effacement brouillon:', e)
-      }
-    }
-
-    const lireBrouillon = () => {
-      try {
-        const brut = localStorage.getItem(CLE_BROUILLON)
-        if (!brut) return null
-        const brouillon = JSON.parse(brut)
-        // brouillon d'un autre compte (téléphone partagé) ou trop ancien
-        if (brouillon?.userId !== (authStore.user?.id ?? null)) return null
-        if (!brouillon.horodatage || Date.now() - brouillon.horodatage > DUREE_BROUILLON_MS) {
-          effacerBrouillon()
-          return null
+    // La saisie sans les séries vides que getLogs() crée au simple affichage
+    // d'une série : sans ce filtre, ouvrir une séance suffirait à créer un
+    // brouillon et à proposer de « reprendre » une saisie où rien n'a été tapé.
+    const saisieUtile = (parExercice) => {
+      const utile = {}
+      for (const [exoId, series] of Object.entries(parExercice || {})) {
+        for (const [i, l] of Object.entries(series || {})) {
+          if (l?.fait || l?.reps_realisees || l?.poids_realise) (utile[exoId] ??= {})[i] = { ...l }
         }
-        return brouillon
-      } catch {
-        effacerBrouillon()
-        return null
+      }
+      return utile
+    }
+    const saisieNonVide = (parExercice) => Object.keys(saisieUtile(parExercice)).length > 0
+
+    const ecrireBrouillons = () => {
+      try {
+        if (Object.keys(brouillons.value).length === 0) {
+          localStorage.removeItem(CLE_SEANCES_EN_COURS)
+        } else {
+          localStorage.setItem(CLE_SEANCES_EN_COURS, JSON.stringify({
+            userId: authStore.user?.id ?? null,
+            seances: brouillons.value
+          }))
+        }
+      } catch (e) {
+        // quota dépassé ou stockage refusé (navigation privée) : la saisie
+        // continue normalement, elle ne sera juste pas rattrapable
+        console.error('Erreur sauvegarde des séances en cours:', e)
       }
     }
 
-    // getLogs() crée une entrée vide au simple affichage d'une série : sans ce
-    // filtre, ouvrir une séance suffirait à créer un brouillon et à proposer
-    // de « reprendre » une saisie où rien n'a été tapé.
-    const saisieNonVide = (parExercice) =>
-      Object.values(parExercice || {}).some(series =>
-        Object.values(series || {}).some(l => l.fait || l.reps_realisees || l.poids_realise)
-      )
+    // Lu avant le chargement des séances : les tentatives en cours doivent
+    // déjà être écartées de l'historique et des séances faites.
+    const lireBrouillons = () => {
+      const userId = authStore.user?.id ?? null
+      const lus = {}
+      try {
+        const brut = JSON.parse(localStorage.getItem(CLE_SEANCES_EN_COURS) || 'null')
+        // brouillons d'un autre compte (téléphone partagé) : pas les siens
+        if (brut?.userId === userId && brut.seances) Object.assign(lus, brut.seances)
+        const ancien = JSON.parse(localStorage.getItem(CLE_BROUILLON_V1) || 'null')
+        if (ancien?.userId === userId && ancien.seanceId && !lus[ancien.seanceId]) {
+          lus[ancien.seanceId] = {
+            programmeId: ancien.programmeId,
+            seanceNom: ancien.seanceNom,
+            sessionSaisieId: ancien.sessionSaisieId,
+            logs: ancien.logs,
+            horodatage: ancien.horodatage,
+            modifie: ancien.horodatage
+          }
+        }
+        localStorage.removeItem(CLE_BROUILLON_V1)
+      } catch (e) {
+        console.error('Erreur lecture des séances en cours:', e)
+      }
+      const maintenant = Date.now()
+      brouillons.value = Object.fromEntries(Object.entries(lus).filter(([, b]) =>
+        b?.sessionSaisieId && saisieNonVide(b.logs) &&
+        maintenant - (b.modifie || b.horodatage || 0) <= DUREE_BROUILLON_MS
+      ))
+      ecrireBrouillons()
+    }
+
+    const retirerBrouillon = (seanceId) => {
+      if (!brouillons.value[seanceId]) return
+      const { [seanceId]: _retire, ...reste } = brouillons.value
+      brouillons.value = reste
+      ecrireBrouillons()
+    }
 
     // Début de la saisie en cours : conservé d'une sauvegarde à l'autre pour
     // que la bannière annonce l'heure de début réelle, pas celle de la
     // dernière frappe ni celle de la reprise.
     const debutSaisie = ref(null)
 
+    // À chaque coche ou frappe dans la séance ouverte. Redevenue vide (tout
+    // décoché, tout effacé) : elle n'est plus en cours, il n'en reste rien.
     const enregistrerBrouillon = () => {
-      if (!seanceActive.value || !programmeActif.value) return
-      if (!saisieNonVide(logs.value)) return
-      if (!debutSaisie.value) debutSaisie.value = Date.now()
-      try {
-        localStorage.setItem(CLE_BROUILLON, JSON.stringify({
-          userId: authStore.user?.id ?? null,
-          programmeId: programmeActif.value.id,
-          seanceId: seanceActive.value.id,
-          seanceNom: seanceActive.value.nom,
-          sessionSaisieId: sessionSaisieId.value,
-          logs: logs.value,
-          horodatage: debutSaisie.value
-        }))
-      } catch (e) {
-        // quota dépassé ou stockage refusé (navigation privée) : la saisie
-        // continue normalement, elle ne sera juste pas rattrapable
-        console.error('Erreur sauvegarde brouillon:', e)
+      const seance = seanceActive.value
+      if (!seance || !programmeActif.value || !sessionSaisieId.value) return
+      const saisie = saisieUtile(logs.value)
+      if (Object.keys(saisie).length === 0) {
+        retirerBrouillon(seance.id)
+        debutSaisie.value = null
+        return
       }
+      // Rouverte sans rien y changer : rien à réécrire (et une reprise
+      // écartée ne doit pas revenir pour autant).
+      const existant = brouillons.value[seance.id]
+      if (existant?.sessionSaisieId === sessionSaisieId.value &&
+          JSON.stringify(existant.logs) === JSON.stringify(saisie)) return
+      if (!debutSaisie.value) debutSaisie.value = Date.now()
+      brouillons.value = {
+        ...brouillons.value,
+        [seance.id]: {
+          programmeId: programmeActif.value.id,
+          seanceNom: seance.nom,
+          sessionSaisieId: sessionSaisieId.value,
+          // copie : la saisie ouverte continue de vivre dans logs.value
+          logs: saisie,
+          horodatage: debutSaisie.value,
+          modifie: Date.now()
+        }
+      }
+      ecrireBrouillons()
     }
+
+    // Tentatives commencées mais pas validées : la séance ouverte et les
+    // séances en cours. Écartées de l'historique, des comparaisons N-1 et des
+    // séances faites — leurs séries cochées sont pourtant déjà sur le serveur.
+    const sessionsEnCours = computed(() => {
+      const ids = new Set(Object.values(brouillons.value).map(b => b.sessionSaisieId))
+      if (seanceActive.value && sessionSaisieId.value) ids.add(sessionSaisieId.value)
+      return ids
+    })
+
+    // Séances en cours du programme affiché, avec leur avancement pour la
+    // liste et le calendrier : exercices entièrement cochés sur ceux qui ont
+    // des séries (comme la barre de validation).
+    const enCoursParSeance = computed(() => {
+      const map = {}
+      seances.value.forEach(seance => {
+        const brouillon = brouillons.value[seance.id]
+        if (!brouillon) return
+        const exos = (seance.exercices || []).filter(e => e.series.length > 0)
+        const faits = exos.filter(e => e.series.every((_, i) => brouillon.logs?.[e.id]?.[i]?.fait)).length
+        map[seance.id] = { faits, total: exos.length }
+      })
+      return map
+    })
 
     const labelType = (t) => {
       const map = { musculation: 'Musculation', natation: 'Natation', athletisme: 'Athlétisme', pliometrie: 'Pliométrie' }
@@ -1476,15 +1580,17 @@ export default {
     // pas (ids différents, cf. logTentativePourSerie). Les semaines dupliquées
     // du même créneau, elles, restent regroupées : c'est la progression.
     // Depuis la sauvegarde immédiate des séries cochées (cf. toggleGroupeDone),
-    // la tentative en cours existe déjà côté serveur avant d'être terminée.
-    // Tant que sa feuille reste ouverte, on la masque des comparaisons N-1 et
-    // de l'onglet historique : sinon l'athlète se verrait comparé à lui-même
-    // quelques secondes plus tôt, dans la même séance. Une fois la feuille
-    // fermée (validée ou abandonnée), elle redevient un historique normal.
-    const historiqueSansSessionEnCours = computed(() => {
-      if (!seanceActive.value) return historique.value
-      return historique.value.filter(l => l.session_id !== sessionSaisieId.value)
-    })
+    // une tentative en cours existe déjà côté serveur avant d'être terminée.
+    // Tant qu'elle est en cours (cf. sessionsEnCours), on la masque des
+    // comparaisons N-1, de l'onglet historique et du calendrier : sinon
+    // l'athlète se verrait comparé à lui-même quelques secondes plus tôt, et
+    // une séance juste consultée au milieu d'une autre semblait enregistrée.
+    // Une tentative sans aucune série faite n'est jamais une séance validée
+    // (il faut cocher au moins un exercice) : c'est une saisie commencée puis
+    // entièrement décochée, elle ne compte pas non plus.
+    const historiqueSansSessionEnCours = computed(() =>
+      sansTentativesEnCours(historique.value, sessionsEnCours.value)
+    )
 
     const logsCreneauPourExo = (nom) => {
       const creneau = seanceActive.value?.nom
@@ -1691,6 +1797,7 @@ export default {
         if (!parTentative[cle]) {
           parTentative[cle] = {
             cle,
+            session: cleTentative(l),
             creneau,
             type: typeParSeance.value[l.seance?.id] || 'musculation',
             date: l.date,
@@ -1713,6 +1820,7 @@ export default {
       return Object.values(parTentative)
         .map(t => ({
           cle: t.cle,
+          session: t.session,
           creneau: t.creneau,
           type: t.type,
           date: t.date,
@@ -1893,21 +2001,28 @@ export default {
 
     // Marque une série faite ou non. Rien saisi au moment de la marquer
     // faite : on retient la valeur demandée par le prépa (le placeholder
-    // grisé) plutôt qu'un champ vide.
+    // grisé) plutôt qu'un champ vide. Décocher défait ce que la coche a
+    // rempli : une valeur égale à celle prévue redevient vide (le placeholder
+    // l'affiche toujours). Sans ça, une séance cochée puis décochée restait
+    // « en cours » avec des valeurs que l'athlète n'a jamais tapées.
     const marquerSerie = (exo, serieIdx, fait) => {
       const log = getLogs(exo.id, serieIdx)
-      if (fait) {
-        if (!log.reps_realisees) log.reps_realisees = valeurParDefaut(exo, serieIdx, 'reps_realisees')
-        if (!log.poids_realise) log.poids_realise = valeurParDefaut(exo, serieIdx, 'poids_realise')
+      for (const champ of ['reps_realisees', 'poids_realise']) {
+        const prevu = valeurParDefaut(exo, serieIdx, champ)
+        if (fait && !log[champ]) log[champ] = prevu
+        else if (!fait && prevu && log[champ] === prevu) log[champ] = ''
       }
       log.fait = fait
     }
 
+    // true si la série est bien supprimée
     const supprimerLog = async (serieId, logId) => {
       try {
         await api.del(`/series/${serieId}/logs/${logId}`)
+        return true
       } catch (e) {
         console.error('Erreur suppression log:', e)
+        return false
       }
     }
 
@@ -1998,55 +2113,79 @@ export default {
     }
 
     // Seule suppression possible dans l'historique : la séance entière (tous
-    // ses exercices/groupes, pas seulement celui ouvert dans le panneau),
-    // pour la tentative actuellement consultée.
-    const supprimerSeanceHistorique = async () => {
-      const cle = cleTentativeGroupe.value
-      if (!cle || !seanceActive.value) return
-      if (!confirm('Supprimer cette séance de l\'historique ?')) return
-
-      // Tous les logs de cette tentative sur ce créneau. Pas seulement ceux
-      // des séries de la séance ouverte : une tentative d'une semaine
-      // précédente (programme multi-semaines) porte sur des séries dupliquées,
-      // d'ids différents — rien n'était supprimé, sans un mot.
-      const logsASupprimer = historique.value.filter(
-        l => creneauLog(l) === seanceActive.value.nom && cleTentative(l) === cle
-      )
-      for (const log of logsASupprimer) {
-        await supprimerLog(log.serie.id, log.id)
-        historiqueEnEdition.value.delete(log.id)
-      }
-      const seancesDeLaTentative = new Set(logsASupprimer.map(l => l.seance?.id).filter(Boolean))
-      if (seancesDeLaTentative.size === 0) seancesDeLaTentative.add(seanceActive.value.id)
-
-      // La ligne de charge de la tentative ne suit pas les logs : sans ça la
-      // séance restait comptée dans « Mes stats » et l'ACWR, et son
-      // questionnaire de ressenti continuait d'être proposé — un fantôme
-      // sans séance derrière. Sans effet si la tentative est antérieure au
-      // monitoring (pas de ligne de charge).
-      for (const seanceId of seancesDeLaTentative) {
-        try {
-          await api.del(`/seances/${seanceId}/charge?session_id=${encodeURIComponent(cle)}`)
-        } catch (e) {
-          console.error('Erreur suppression charge séance:', e)
+    // ses exercices/groupes, pas seulement celui ouvert dans le panneau), pour
+    // la tentative consultée — cle = son session_id, ou son jour pour les plus
+    // anciennes. Retire ses séries et sa ligne de charge. Renvoie true si elle
+    // a été supprimée.
+    const suppressionEnCours = ref(false)
+    const supprimerTentative = async (cle, question) => {
+      if (!cle || !seanceActive.value || suppressionEnCours.value) return false
+      if (!confirm(question)) return false
+      suppressionEnCours.value = true
+      let echecs = 0
+      try {
+        // Tous les logs de cette tentative sur ce créneau. Pas seulement ceux
+        // des séries de la séance ouverte : une tentative d'une semaine
+        // précédente (programme multi-semaines) porte sur des séries dupliquées,
+        // d'ids différents — rien n'était supprimé, sans un mot.
+        const logsASupprimer = historique.value.filter(
+          l => creneauLog(l) === seanceActive.value.nom && cleTentative(l) === cle
+        )
+        for (const log of logsASupprimer) {
+          if (await supprimerLog(log.serie.id, log.id)) historiqueEnEdition.value.delete(log.id)
+          else echecs++
         }
+        const seancesDeLaTentative = new Set(logsASupprimer.map(l => l.seance?.id).filter(Boolean))
+        if (seancesDeLaTentative.size === 0) seancesDeLaTentative.add(seanceActive.value.id)
+
+        // La ligne de charge de la tentative ne suit pas les logs : sans ça la
+        // séance restait comptée dans « Mes stats » et l'ACWR, et son
+        // questionnaire de ressenti continuait d'être proposé — un fantôme
+        // sans séance derrière. Sans effet si la tentative est antérieure au
+        // monitoring (pas de ligne de charge).
+        for (const seanceId of seancesDeLaTentative) {
+          try {
+            await api.del(`/seances/${seanceId}/charge?session_id=${encodeURIComponent(cle)}`)
+          } catch (e) {
+            console.error('Erreur suppression charge séance:', e)
+          }
+        }
+
+        // La bannière proposait peut-être le ressenti de cette tentative-là.
+        if (popupRessenti.value === cle) popupRessenti.value = null
+
+        // (Jamais la saisie en cours : les tentatives en cours n'apparaissent
+        // pas dans l'historique, cf. historiqueSansSessionEnCours.)
+        await chargerLogsExistants(programmeActif.value.id)
+        await fetchHistorique()
+      } finally {
+        suppressionEnCours.value = false
       }
-
-      // La bannière proposait peut-être le ressenti de cette tentative-là.
-      if (popupRessenti.value === cle) popupRessenti.value = null
-
-      // La saisie du jour en mémoire peut correspondre à la tentative
-      // supprimée (même session_id) : on la vide pour rester cohérent.
-      if (cle === sessionSaisieId.value) {
-        seanceActive.value.exercices.forEach(exo => { logs.value[exo.id] = {} })
+      if (echecs) {
+        afficherToast(`${echecs} série(s) n'ont pas pu être supprimées. Vérifiez votre connexion et réessayez.`, 'erreur')
       }
+      // XP et niveau suivent les séances validées : la jauge se recale
+      progression.actualiser()
+      return true
+    }
 
-      await chargerLogsExistants(programmeActif.value.id)
-      await fetchHistorique()
-
+    // Depuis le panneau de saisie (swipe vers l'historique d'un exercice)
+    const supprimerSeanceHistorique = async () => {
+      if (!(await supprimerTentative(cleTentativeGroupe.value, 'Supprimer cette séance de l\'historique ?'))) return
       if (nbTentativesGroupe.value === 0) retourSaisie()
       else if (historiqueIndex.value >= nbTentativesGroupe.value) {
         historiqueIndex.value = Math.max(0, nbTentativesGroupe.value - 1)
+      }
+    }
+
+    // Depuis l'onglet Historique de la séance : la date affichée dans la roulette
+    const supprimerTentativeAffichee = async () => {
+      const tentative = tentativeAffichee.value
+      if (!tentative) return
+      const question = `Supprimer la séance du ${formatDateLongue(tentative.date)} de l'historique ?`
+      if (!(await supprimerTentative(tentative.session, question))) return
+      if (histoIndex.value >= tentativesSeance.value.length) {
+        histoIndex.value = Math.max(0, tentativesSeance.value.length - 1)
       }
     }
 
@@ -2069,9 +2208,12 @@ export default {
         // séance comme validée (ex. après un changement de programme ou une
         // fermeture de l'appli en cours de saisie) : on raisonne maintenant
         // par tentative.
+        // Une séance en cours (séries cochées déjà envoyées) n'est pas faite
+        // tant qu'elle n'est pas validée : sinon tout cocher puis aller voir
+        // une autre séance la marquait faite et débloquait la semaine suivante.
         if (seances.value.length > 0) {
           const logsParTentative = {}
-          logs.forEach(log => {
+          sansTentativesEnCours(logs, sessionsEnCours.value).forEach(log => {
             const cle = log.session_id || log.date.split('T')[0]
             if (!logsParTentative[cle]) logsParTentative[cle] = []
             logsParTentative[cle].push(log)
@@ -2295,7 +2437,7 @@ export default {
     // enregistrées, positionnées sur la date de cette occurrence-là (on vient
     // les consulter) ; les autres sur la feuille de saisie.
     const ouvrirDepuisPlanning = async ({ seance, dateFait }) => {
-      if (!(await demarrerSeance(seance))) return
+      await demarrerSeance(seance)
       if (!dateFait) return
       vueSeance.value = 'historique'
       const jour = dateFait.split('T')[0]
@@ -2361,6 +2503,8 @@ export default {
     }
 
     const fetchProgrammes = async () => {
+      // avant les séances : leurs tentatives en cours ne comptent pas comme faites
+      lireBrouillons()
       try {
         programmes.value = await api.get('/programmes/')
       } catch (e) {
@@ -2407,41 +2551,40 @@ export default {
       fetchHistorique()
     }
 
+    // Rouvre une séance en cours, au besoin dans un autre programme. Séance
+    // supprimée ou remaniée par le prépa entre-temps : rien à reprendre.
+    const ouvrirSeanceEnCours = async (seanceId) => {
+      const brouillon = brouillons.value[seanceId]
+      if (!brouillon) return
+      if (programmeActif.value?.id !== brouillon.programmeId) {
+        const programme = programmes.value.find(p => p.id === brouillon.programmeId)
+        if (!programme) { retirerBrouillon(seanceId); return }
+        await selectProgramme(programme)
+      }
+      const seance = seances.value.find(s => s.id === seanceId)
+      if (!seance) { retirerBrouillon(seanceId); return }
+      onglet.value = 'programme'
+      await demarrerSeance(seance)
+    }
+
     // Reprise proposée au lancement : la séance est rouverte telle qu'elle
     // était, avec le même identifiant de tentative — l'historique verra donc
     // une seule séance, pas deux moitiés.
     const reprendreBrouillon = async () => {
       const brouillon = brouillonPropose.value
       brouillonPropose.value = null
-      if (!brouillon) return
-
-      if (programmeActif.value?.id !== brouillon.programmeId) {
-        const programme = programmes.value.find(p => p.id === brouillon.programmeId)
-        if (!programme) { effacerBrouillon(); return }
-        await selectProgramme(programme)
-      }
-
-      // séance supprimée ou remaniée par le prépa entre-temps : rien à reprendre
-      const seance = seances.value.find(s => s.id === brouillon.seanceId)
-      if (!seance) { effacerBrouillon(); return }
-
-      // posé avant demarrerSeance, qui repartirait d'une saisie vierge s'il
-      // voyait une séance différente de celle en cours
-      seanceEnCoursId.value = seance.id
-      sessionSaisieId.value = brouillon.sessionSaisieId
-      debutSaisie.value = brouillon.horodatage
-      logs.value = brouillon.logs || {}
-      onglet.value = 'programme'
-      demarrerSeance(seance)
+      if (brouillon) await ouvrirSeanceEnCours(brouillon.seanceId)
     }
 
-    const abandonnerBrouillon = () => {
+    // « Plus tard » : rien n'est effacé, les séances restent en cours (repérées
+    // dans la liste) ; on ne le repropose simplement plus tant qu'elles ne
+    // bougent pas.
+    const ecarterReprise = () => {
       brouillonPropose.value = null
-      effacerBrouillon()
-      logs.value = {}
-      seanceEnCoursId.value = null
-      sessionSaisieId.value = null
-      debutSaisie.value = null
+      brouillons.value = Object.fromEntries(
+        Object.entries(brouillons.value).map(([id, b]) => [id, { ...b, repriseEcartee: true }])
+      )
+      ecrireBrouillons()
     }
 
     // « Push Lundi · commencée hier à 18:32 »
@@ -2455,46 +2598,45 @@ export default {
       if (debut.toDateString() === new Date().toDateString()) jour = "aujourd'hui"
       else if (debut.toDateString() === hier.toDateString()) jour = 'hier'
       const heure = debut.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-      return `${brouillon.seanceNom} · commencée ${jour} à ${heure}`
+      const autres = Object.keys(brouillons.value).length - 1
+      const suite = autres > 0 ? ` · ${autres} autre${autres > 1 ? 's' : ''} en cours` : ''
+      return `${brouillon.seanceNom} · commencée ${jour} à ${heure}${suite}`
     })
 
+    // La plus récemment touchée des séances en cours, si on ne l'a pas déjà
+    // écartée.
     const proposerReprise = () => {
-      const brouillon = lireBrouillon()
-      if (brouillon) brouillonPropose.value = brouillon
+      const [seanceId, brouillon] = Object.entries(brouillons.value)
+        .filter(([, b]) => !b.repriseEcartee)
+        .sort(([, a], [, b]) => (b.modifie || 0) - (a.modifie || 0))[0] || []
+      if (brouillon) brouillonPropose.value = { ...brouillon, seanceId: Number(seanceId) }
     }
 
-    // Valeurs tapées mais pas encore validées (une série validée, elle, est
-    // déjà enregistrée sur le serveur).
-    const saisieNonEnregistree = () =>
-      Object.values(logs.value || {}).some(series =>
-        Object.values(series || {}).some(l => !l.fait && (l.reps_realisees || l.poids_realise))
-      )
-
-    // Renvoie false si l'athlète préfère garder sa saisie en cours.
+    // Toujours true : ouvrir une séance n'abandonne plus rien (cf. brouillons).
     const demarrerSeance = async (seance) => {
-      // Ouvrir une autre séance repart d'une saisie vierge : ce qui avait été
-      // tapé sur la précédente sans être validé disparaissait sans prévenir.
-      if (seanceEnCoursId.value && seanceEnCoursId.value !== seance.id && saisieNonEnregistree()) {
-        const enCours = seances.value.find(s => s.id === seanceEnCoursId.value)
-        const nom = enCours ? `« ${enCours.nom} »` : 'la séance précédente'
-        if (!confirm(`Des valeurs saisies sur ${nom} n'ont pas été validées. Les abandonner pour ouvrir « ${seance.nom} » ? (Les séries validées restent enregistrées.)`)) return false
-        effacerBrouillon()
-      }
+      // Une séance ouverte, quelle qu'elle soit : la proposition de reprise a
+      // fait son temps (elle masquerait la barre de validation).
+      brouillonPropose.value = null
       seanceActive.value = seance
       vueSeance.value = 'seance'
       histoIndex.value = 0
       erreurValidation.value = ''
 
-      // Ressaisie de la séance déjà en cours (retour à la liste puis
-      // réouverture sans avoir validé) : on reprend logs.value tel quel,
-      // rien n'a encore été poussé au backend. Sinon (nouvelle séance, ou
-      // même séance rejouée après une validation précédente), saisie vierge
-      // avec un nouvel identifiant de tentative — la dernière performance
+      // Chaque séance a sa propre saisie. Commencée (quelque chose de coché
+      // ou de tapé, cf. brouillons) : on la reprend telle quelle, avec son
+      // identifiant de tentative — même après en avoir ouvert une autre, ou
+      // fermé l'app. Sinon (jamais commencée, ou rejouée après une
+      // validation), feuille vierge et nouvel identifiant : rien n'est
+      // enregistré tant que rien n'est coché ni tapé. La dernière performance
       // validée reste consultable via le swipe, pas pré-remplie ici.
-      if (seanceEnCoursId.value !== seance.id) {
+      const brouillon = brouillons.value[seance.id]
+      if (brouillon) {
+        sessionSaisieId.value = brouillon.sessionSaisieId
+        logs.value = JSON.parse(JSON.stringify(brouillon.logs || {}))
+        debutSaisie.value = brouillon.horodatage
+      } else {
         sessionSaisieId.value = nouvelIdSession()
         logs.value = {}
-        seanceEnCoursId.value = seance.id
         debutSaisie.value = null
       }
 
@@ -2561,10 +2703,9 @@ export default {
       }
 
       seancesCompletees.value.add(seanceActive.value.id)
-      seanceEnCoursId.value = null
+      // la saisie est partie au serveur : la séance n'est plus en cours
+      retirerBrouillon(seanceActive.value.id)
       logs.value = {}
-      // la saisie est partie au serveur : le brouillon n'a plus lieu d'être
-      effacerBrouillon()
       debutSaisie.value = null
       seanceActive.value = null
       // Séance faite : confettis et XP gagnée
@@ -3079,7 +3220,7 @@ export default {
       feuilleSeance, barreValiderEl, barreValider,
       estEnEdition,
       etatBoutonSerie, toggleSerie, historiqueGroupeExiste, supprimerSeanceHistorique,
-      selectProgramme, demarrerSeance, validerSeance,
+      selectProgramme, demarrerSeance, validerSeance, supprimerTentativeAffichee, suppressionEnCours,
       etatExo, basculerExo,
       recapPropose, recapOuvert, ouvrirRecap, marquerRecapVu,
       banniereReaction, voirReaction, marquerReactionsVues, arriveeReaction, sensOnglet,
@@ -3103,7 +3244,7 @@ export default {
       ouvrirSaisiePoids, fermerSaisiePoids, enregistrerPoids, supprimerPoids,
       popupRessenti, popupWellness, focusRessenti, focusWellness,
       repondreRessenti, repondreWellness, onFocusConsomme,
-      brouillonPropose, sousTitreBrouillon, reprendreBrouillon, abandonnerBrouillon,
+      brouillonPropose, sousTitreBrouillon, reprendreBrouillon, ecarterReprise, enCoursParSeance,
       planning, planningActif, creneaux, seancesFaites, modalPlanning, erreurPlanning,
       enregistrerPlanning, supprimerPlanning, fermerModalPlanning, ouvrirDepuisPlanning,
       ouvrirDepuisRegularite
@@ -3875,6 +4016,15 @@ export default {
   cursor: pointer;
 }
 .btn-supprimer-seance-historique:hover { background: var(--color-danger-bg); color: var(--color-danger-text); }
+.histo-supprimer {
+  display: flex;
+  width: fit-content;
+  margin: var(--spacing-md) auto 0;
+  color: var(--color-danger-text);
+  border-color: var(--color-danger-border);
+  background: transparent;
+}
+.histo-supprimer:hover:not(:disabled) { background: var(--color-danger-bg); }
 
 .type-groupe-badge {
   align-self: flex-start;

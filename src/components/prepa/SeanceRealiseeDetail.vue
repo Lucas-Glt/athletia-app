@@ -21,23 +21,28 @@
           <div class="exo-entete">
             <span v-if="groupe.exercices.length > 1" class="exo-repere exo-lettre">{{ lettre(eidx) }}</span>
             <span v-else class="exo-repere">{{ exo.ordre }}</span>
-            <span class="exo-nom">{{ exo.nom }}</span>
-            <span v-if="recordDe(exo)" class="exo-record" :title="`Record personnel battu : ${texteRecord(recordDe(exo))}`">
-              <i class="ti ti-trophy"></i> Record {{ texteRecord(recordDe(exo)) }}
-            </span>
-            <!-- Objectif de charge : l'athlète le voit dans sa séance et ses courbes -->
-            <button
-              v-if="objectifs"
-              type="button"
-              class="exo-objectif"
-              :class="{ pose: objectifDe(objectifs, exo.nom), atteint: objectifDe(objectifs, exo.nom)?.atteint_le }"
-              :aria-expanded="objectifOuvert === exo.id"
-              :title="objectifDe(objectifs, exo.nom)?.atteint_le ? 'Objectif atteint' : 'Objectif de charge'"
-              @click="ouvrirObjectif(exo)"
-            >
-              <i class="ti" :class="objectifDe(objectifs, exo.nom)?.atteint_le ? 'ti-circle-check' : 'ti-target-arrow'"></i>
-              {{ objectifDe(objectifs, exo.nom) ? texteObjectif(objectifDe(objectifs, exo.nom)) : 'Objectif' }}
-            </button>
+            <!-- Nom et pastilles dans leur propre colonne : les pastilles,
+                 qui ne rétrécissent pas, passent sous le nom quand la place
+                 manque, au lieu de l'écraser jusqu'à une lettre par ligne. -->
+            <div class="exo-titre">
+              <span class="exo-nom">{{ exo.nom }}</span>
+              <span v-if="recordDe(exo)" class="exo-record" :title="`Record personnel battu : ${texteRecord(recordDe(exo))}`">
+                <i class="ti ti-trophy"></i> Record {{ texteRecord(recordDe(exo)) }}
+              </span>
+              <!-- Objectif de charge : l'athlète le voit dans sa séance et ses courbes -->
+              <button
+                v-if="objectifs"
+                type="button"
+                class="exo-objectif"
+                :class="{ pose: objectifDe(objectifs, exo.nom), atteint: objectifDe(objectifs, exo.nom)?.atteint_le }"
+                :aria-expanded="objectifOuvert === exo.id"
+                :title="objectifDe(objectifs, exo.nom)?.atteint_le ? 'Objectif atteint' : 'Objectif de charge'"
+                @click="ouvrirObjectif(exo)"
+              >
+                <i class="ti" :class="objectifDe(objectifs, exo.nom)?.atteint_le ? 'ti-circle-check' : 'ti-target-arrow'"></i>
+                {{ objectifDe(objectifs, exo.nom) ? texteObjectif(objectifDe(objectifs, exo.nom)) : 'Objectif' }}
+              </button>
+            </div>
             <span class="exo-bilan" :class="classeTaux(tauxExo(exo))">{{ faitesExo(exo) }}/{{ exo.logs.length }}</span>
           </div>
 
@@ -272,7 +277,8 @@ export default {
 .superset-banner { display: flex; align-items: center; gap: 6px; font-size: var(--font-size-xs); font-weight: 600; color: var(--color-superset-text); }
 
 .exo-bloc { display: flex; flex-direction: column; gap: var(--spacing-sm); }
-.exo-entete { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-sm); }
+.exo-entete { display: flex; align-items: flex-start; gap: var(--spacing-sm); }
+.exo-titre { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--spacing-sm); min-height: 26px; }
 .exo-repere {
   width: 26px; height: 26px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
@@ -281,7 +287,7 @@ export default {
   font-size: var(--font-size-xs); font-weight: 700;
 }
 .exo-lettre { background: var(--color-primary); color: var(--color-on-primary); }
-.exo-nom { flex: 1; min-width: 0; font-size: var(--font-size-base); font-weight: 600; overflow-wrap: anywhere; }
+.exo-nom { min-width: 0; font-size: var(--font-size-base); font-weight: 600; overflow-wrap: break-word; }
 .exo-record {
   display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
   padding: 2px 8px; border-radius: var(--radius-full);
@@ -309,7 +315,7 @@ export default {
 .objectif-champ input { width: 76px; min-height: 36px; padding: 0 8px; text-align: center; }
 .objectif-aide { flex-basis: 100%; font-size: var(--font-size-xs); color: var(--color-text-muted); }
 .exo-bilan {
-  flex-shrink: 0; padding: 2px 8px; border-radius: var(--radius-full);
+  flex-shrink: 0; margin-top: 2px; padding: 2px 8px; border-radius: var(--radius-full);
   font-size: var(--font-size-xs); font-weight: 700; font-variant-numeric: tabular-nums;
   background: var(--color-bg-tertiary); color: var(--color-text-secondary);
 }
