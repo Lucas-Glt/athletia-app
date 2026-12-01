@@ -15,7 +15,9 @@ export default defineConfig({
         name: 'Athletia',
         short_name: 'Athletia',
         description: 'Plateforme de suivi sportif',
-        theme_color: '#7F77DD',
+        // Barre d'état au lancement de l'appli installée ; la balise
+        // theme-color d'index.html prend ensuite la couleur du thème
+        theme_color: '#ffffff',
         background_color: '#ffffff',
         display: 'standalone',
         orientation: 'portrait',

@@ -41,6 +41,11 @@ export const useThemeStore = defineStore('theme', {
       racine.setAttribute('data-couleur', this.couleur)
       if (this.noel) racine.setAttribute('data-saison', 'noel')
       else racine.removeAttribute('data-saison')
+      // Barre d'état du téléphone (appli installée) : la couleur de l'en-tête
+      // plutôt que le violet du manifeste, dans chaque thème
+      const barre = document.querySelector('meta[name="theme-color"]')
+      const fond = getComputedStyle(racine).getPropertyValue('--color-bg').trim()
+      if (barre && fond) barre.setAttribute('content', fond)
     },
 
     memoriser() {

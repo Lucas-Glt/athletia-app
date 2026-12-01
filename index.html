@@ -6,6 +6,9 @@
     <link rel="icon" href="/logo.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- Barre d'état du téléphone (appli installée) : couleur de l'en-tête,
+         posée ci-dessous puis tenue à jour par stores/theme.js -->
+    <meta name="theme-color" content="#ffffff">
     <title>Athletia</title>
     <script>
       // Thème posé avant le premier affichage (même règle que stores/theme.js) :
@@ -14,11 +17,15 @@
         var t = localStorage.getItem('theme')
         if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
         document.documentElement.setAttribute('data-theme', t)
-        // Style (nouveau thème en bêta) et thème de Noël, choisis dans « Mon
-        // profil » : mêmes règles que stores/theme.js
-        document.documentElement.setAttribute('data-style', localStorage.getItem('style') === 'carnet' ? 'carnet' : 'neon')
+        // Thème (classique ou carnet), couleur du carnet et thème de Noël,
+        // choisis dans le menu du compte : mêmes règles que stores/theme.js
+        var s = localStorage.getItem('style') === 'carnet' ? 'carnet' : 'neon'
+        document.documentElement.setAttribute('data-style', s)
         document.documentElement.setAttribute('data-couleur', localStorage.getItem('couleur') || 'piste')
         if (localStorage.getItem('theme-noel') === '1') document.documentElement.setAttribute('data-saison', 'noel')
+        // Barre d'état : --color-bg de l'en-tête (tokens.css), pas le violet du manifeste
+        document.querySelector('meta[name="theme-color"]').setAttribute('content',
+          s === 'carnet' ? (t === 'dark' ? '#212622' : '#FBF9F4') : (t === 'dark' ? '#17143A' : '#ffffff'))
       } catch (e) {}
     </script>
     <style>
