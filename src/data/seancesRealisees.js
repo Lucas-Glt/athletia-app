@@ -5,8 +5,12 @@ import { joursDepuis, jourLocal } from './activite'
 import { parseValeurSerie } from '../utils/valeurSerie'
 
 // Réactions du prépa sur une série : liste fermée, identique à REACTIONS_PREPA
-// côté API (app/schemas/log_serie.py) — changer les deux ensemble.
-export const REACTIONS_PREPA = ['👏', '🔥', '💪', '🚀', '💯', '👀']
+// côté API (app/schemas/log_serie.py) — changer les deux ensemble. Deux
+// rangées : les encouragements, puis les piques (du doute au caca).
+export const RANGEES_REACTIONS = [
+  ['👏', '🔥', '💪', '🚀', '💯', '👀'],
+  ['🤔', '🙄', '😬', '😴', '👎', '💩']
+]
 
 // Les dates de l'API sont en heure de Paris, sans fuseau : '2026-11-20T18:42:11'.
 export const jourDe = (dateHeure) => String(dateHeure).slice(0, 10)

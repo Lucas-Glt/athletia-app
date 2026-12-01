@@ -98,15 +98,17 @@
               <!-- L'athlète voit la réaction dans son historique, et en est
                    notifié à sa prochaine ouverture de l'appli. -->
               <div v-if="reactionOuverte === log.id" class="reaction-choix" role="group" aria-label="Réagir à cette série">
-                <button
-                  v-for="r in REACTIONS_PREPA"
-                  :key="r"
-                  type="button"
-                  class="reaction-option"
-                  :class="{ active: log.reaction_prepa === r }"
-                  :aria-pressed="log.reaction_prepa === r"
-                  @click="reagir(log, r)"
-                >{{ r }}</button>
+                <div v-for="(rangee, i) in RANGEES_REACTIONS" :key="i" class="reaction-rangee">
+                  <button
+                    v-for="r in rangee"
+                    :key="r"
+                    type="button"
+                    class="reaction-option"
+                    :class="{ active: log.reaction_prepa === r }"
+                    :aria-pressed="log.reaction_prepa === r"
+                    @click="reagir(log, r)"
+                  >{{ r }}</button>
+                </div>
                 <span class="reaction-aide">{{ athleteNom ? `${prenom(athleteNom)} est notifié` : 'Ton athlète est notifié' }} à sa prochaine ouverture de l'appli</span>
               </div>
             </template>
@@ -125,7 +127,7 @@ import { grouperExercices, typeGroupe, labelTypeGroupe } from '../../data/typesG
 import { objectifDe, objectifsParCle, texteCharge, texteObjectif } from '../../data/objectifs'
 import { parseValeurSerie } from '../../utils/valeurSerie'
 import {
-  REACTIONS_PREPA, ICONES_STATUT_SERIE, textePrescrit, texteRealise, statutSerie, classeTaux, cleExercice, texteRecord
+  RANGEES_REACTIONS, ICONES_STATUT_SERIE, textePrescrit, texteRealise, statutSerie, classeTaux, cleExercice, texteRecord
 } from '../../data/seancesRealisees'
 
 // Le détail d'une séance réalisée : chaque exercice, série par série, le
@@ -242,7 +244,7 @@ export default {
     onMounted(charger)
 
     return {
-      REACTIONS_PREPA, ICONES_STATUT_SERIE,
+      RANGEES_REACTIONS, ICONES_STATUT_SERIE,
       logs, chargement, erreur, charger, groupes, type, reactionOuverte, reagir,
       faitesExo, tauxExo, lettre, prenom, recordDe, texteRecord,
       objectifs, objectifDe, texteObjectif, texteCharge, objectifOuvert, objectifEnvoi, brouillonObjectif,
@@ -364,7 +366,7 @@ export default {
 .btn-reaction:hover { background: var(--color-bg); color: var(--color-primary-dark); }
 .btn-reaction.pose { border-style: solid; border-color: var(--color-primary); background: var(--color-primary-light); }
 .reaction-choix {
-  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
   padding: 4px var(--spacing-sm) var(--spacing-sm);
   animation: reaction-arrivee 0.25s var(--ease-standard);
 }
@@ -377,7 +379,8 @@ export default {
 }
 .reaction-option:hover { transform: scale(1.15); }
 .reaction-option.active { border-color: var(--color-primary); background: var(--color-primary-light); }
-.reaction-aide { flex-basis: 100%; text-align: right; font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.reaction-rangee { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.reaction-aide { align-self: stretch; text-align: right; font-size: var(--font-size-xs); color: var(--color-text-muted); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
