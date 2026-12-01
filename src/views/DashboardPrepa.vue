@@ -564,6 +564,7 @@
         :actif="onglet === 'seances'"
         @ouvrir-athlete="(id) => ouvrirAthlete(id, 'seances')"
         @nouvelles="(n) => (nouvellesSeances = n)"
+        @modifiee="chargerResumes"
       />
 
       <!-- ONGLET TESTS -->
@@ -1332,7 +1333,7 @@ export default {
       ONGLETS, onglet, allerOnglet, visites, panneaux, seancesPanel, nouvellesSeances,
       athleteOuvertId, ficheOnglet, ouvrirAthlete, fermerAthlete, changerOngletFiche,
       testOuvertId, ouvrirTest, fermerTest, ouvrirProgramme, fermerProgramme,
-      resumes, chargementResumes, resumesParId,
+      resumes, chargementResumes, resumesParId, chargerResumes,
       programmes, programmeActif, seances, monCercle, groupes,
       loadingSeances, modalAssigner, vue, vueLabel,
       seanceACopier, onSeanceCopiee, ouvrirProgrammeCopie,

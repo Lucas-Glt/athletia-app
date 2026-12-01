@@ -90,8 +90,20 @@
         </button>
 
         <div v-if="ouvertes.has(s.id)" class="seance-detail">
+          <!-- Correction par le prépa : remplace le détail le temps de la saisie -->
+          <SeanceRealiseeEdition
+            v-if="enEdition === s.id"
+            :seance="s"
+            :athlete-nom="s.athlete_nom"
+            @fermer="enEdition = null"
+            @enregistree="(ligne) => surCorrection(s, ligne)"
+            @supprimee="surSuppression(s)"
+          />
+          <template v-else>
+          <!-- clé : relu après une correction -->
           <SeanceRealiseeDetail
             v-if="s.detail_disponible"
+            :key="`detail-${s.id}-${versions[s.id] || 0}`"
             :seance="s"
             :athlete-nom="s.athlete_nom"
             @reaction="(delta) => (s.reactions += delta)"
@@ -109,11 +121,15 @@
                 : "Séance d'un programme d'un autre préparateur : son détail lui est réservé." }}
           </p>
           <MotSeance :seance="s" @maj="(ligne) => Object.assign(s, ligne)" />
-          <div v-if="afficherAthlete" class="detail-actions">
-            <button type="button" class="btn btn-sm" @click="$emit('ouvrir-athlete', s.athlete_id)">
+          <div v-if="afficherAthlete || s.peut_modifier" class="detail-actions">
+            <button v-if="s.peut_modifier" type="button" class="btn btn-sm" @click="enEdition = s.id">
+              <i class="ti ti-pencil"></i> Modifier
+            </button>
+            <button v-if="afficherAthlete" type="button" class="btn btn-sm" @click="$emit('ouvrir-athlete', s.athlete_id)">
               <i class="ti ti-user"></i> Fiche de {{ prenom(s.athlete_nom) }}
             </button>
           </div>
+          </template>
         </div>
       </article>
     </section>
@@ -130,6 +146,7 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useApi, urlApi } from '../../services/api'
 import SeanceRealiseeDetail from './SeanceRealiseeDetail.vue'
+import SeanceRealiseeEdition from './SeanceRealiseeEdition.vue'
 import TitreAthlete from './TitreAthlete.vue'
 import MotSeance from './MotSeance.vue'
 import { typeSeance, iconeTypeSeance } from '../../data/typesSeance'
@@ -147,7 +164,7 @@ const DELAI_RESSENTI_MS = 24 * 60 * 60 * 1000
 // cercle (onglet Séances) ou un athlète (sa fiche). Une séance se déplie sur
 // son détail série par série, où le prépa peut réagir.
 export default {
-  components: { SeanceRealiseeDetail, TitreAthlete, MotSeance },
+  components: { SeanceRealiseeDetail, SeanceRealiseeEdition, TitreAthlete, MotSeance },
   props: {
     // null : tout le cercle ; [] : aucun athlète (filtre sans résultat)
     athleteIds: { type: Array, default: null },
@@ -160,7 +177,9 @@ export default {
     deplierPremiere: { type: Boolean, default: false },
     texteVide: { type: String, default: 'Aucune séance validée pour le moment.' }
   },
-  emits: ['ouvrir-athlete', 'premiere-page'],
+  // modifiee : une séance corrigée ou supprimée par le prépa (les résumés
+  // du cercle — dernière séance, charge — sont à relire)
+  emits: ['ouvrir-athlete', 'premiere-page', 'modifiee'],
   setup(props, { emit, expose }) {
     const api = useApi()
     const seances = ref([])
@@ -169,6 +188,10 @@ export default {
     const chargementSuite = ref(false)
     const erreur = ref('')
     const ouvertes = ref(new Set())
+    // Correction en cours (id de la séance), et version de chaque détail :
+    // une correction l'incrémente pour relire ses séries.
+    const enEdition = ref(null)
+    const versions = ref({})
     let generation = 0
     let chargeLe = 0
 
@@ -271,7 +294,23 @@ export default {
     watch(() => props.actif, (actif) => { if (actif) rafraichirSiAncien() })
     onMounted(() => charger())
 
+    const surCorrection = (s, ligne) => {
+      Object.assign(s, ligne)
+      versions.value = { ...versions.value, [s.id]: (versions.value[s.id] || 0) + 1 }
+      enEdition.value = null
+      emit('modifiee')
+    }
+    const surSuppression = (s) => {
+      seances.value = seances.value.filter((x) => x.id !== s.id)
+      const restantes = new Set(ouvertes.value)
+      restantes.delete(s.id)
+      ouvertes.value = restantes
+      enEdition.value = null
+      emit('modifiee')
+    }
+
     return {
+      enEdition, versions, surCorrection, surSuppression,
       seances, suite, chargement, chargementSuite, erreur, ouvertes, jours,
       charger, chargerSuite, basculer, estNouvelle, progressionDe, ressentiEnAttente, initiales, prenom,
       urlApi, typeSeance, iconeTypeSeance, heureDe, texteRessenti, tauxSeance, classeTaux, texteRecord

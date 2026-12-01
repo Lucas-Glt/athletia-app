@@ -45,6 +45,7 @@
       :texte-vide="athleteIds ? 'Aucune séance pour ce filtre.' : 'Aucune séance validée par vos athlètes pour le moment.'"
       @premiere-page="surPremierePage"
       @ouvrir-athlete="$emit('ouvrir-athlete', $event)"
+      @modifiee="$emit('modifiee')"
     />
   </div>
 </template>
@@ -82,7 +83,7 @@ export default {
     resumesParId: { type: Object, default: () => ({}) },
     actif: { type: Boolean, default: false }
   },
-  emits: ['ouvrir-athlete', 'nouvelles'],
+  emits: ['ouvrir-athlete', 'nouvelles', 'modifiee'],
   setup(props, { emit }) {
     const liste = ref(null)
     const recherche = ref('')

@@ -66,6 +66,14 @@ export const textePrescrit = (serie, type) => {
   return parts.join(' · ') || '—'
 }
 
+// Les deux valeurs qu'un athlète note sur une série, selon le type de séance
+// (mêmes champs que sa saisie) : libellés du formulaire de correction du prépa.
+export const champsSaisie = (type) => {
+  if (estDistance(type)) return { reps: 'mètres', poids: 'intensité' }
+  if (type === 'pliometrie') return { reps: 'bonds', poids: 'intensité' }
+  return { reps: 'reps', poids: 'charge' }
+}
+
 // Ce que l'athlète a fait (null : série non réalisée).
 export const texteRealise = (log, type) => {
   if (!log.fait) return null

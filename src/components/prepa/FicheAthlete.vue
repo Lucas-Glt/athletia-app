@@ -284,6 +284,7 @@
         :actif="sousOnglet === 'seances' && vueSeances === 'liste'"
         deplier-premiere
         texte-vide="Aucune séance validée par cet athlète pour le moment."
+        @modifiee="$emit('modifie')"
       />
 
       <template v-if="vueSeances === 'courbes'">
