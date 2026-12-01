@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { useThemeStore } from './theme'
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
@@ -15,6 +16,8 @@ export const useAuthStore = defineStore('auth', {
       localStorage.setItem('token', token)
       localStorage.setItem('role', role)
       localStorage.setItem('user', JSON.stringify(user))
+      // L'apparence enregistrée sur le compte suit la personne sur cet appareil
+      useThemeStore().depuisCompte(user)
     },
 
     logout() {

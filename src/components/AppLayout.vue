@@ -5,7 +5,22 @@
     <header class="app-header" :class="{ 'avec-guirlande': themeStore.noel }">
       <div class="brand">
         <span class="brand-logo">
-          <img :src="themeStore.carnet ? '/logo-carnet.svg' : '/logo.svg'" alt="" class="brand-icon" width="38" height="38">
+          <img v-if="!themeStore.carnet" src="/logo.svg" alt="" class="brand-icon" width="38" height="38">
+          <!-- Carnet : le logo dessiné ici, à la couleur choisie (public/logo-carnet.svg) -->
+          <svg v-else class="brand-icon" viewBox="0 0 100 100" width="38" height="38" aria-hidden="true">
+            <defs>
+              <path id="entete-a" class="logo-glyphe" d="M39 10H61L88 90H68L63.5 76H36.5L32 90H12Z M50 34L58 60H42Z" fill-rule="evenodd" />
+              <clipPath id="entete-t0"><rect x="-40" y="-10" width="180" height="49" /></clipPath>
+              <clipPath id="entete-t1"><rect x="-40" y="42" width="180" height="23" /></clipPath>
+              <clipPath id="entete-t2"><rect x="-40" y="68" width="180" height="42" /></clipPath>
+            </defs>
+            <rect class="logo-tuile" width="100" height="100" rx="18" />
+            <g transform="translate(50 50) scale(0.66) translate(-50 -50) translate(10.6 0) skewX(-12)">
+              <g clip-path="url(#entete-t0)"><use href="#entete-a" x="9" /></g>
+              <g clip-path="url(#entete-t1)"><use href="#entete-a" x="2" /></g>
+              <g clip-path="url(#entete-t2)"><use href="#entete-a" x="-5" /></g>
+            </g>
+          </svg>
           <svg v-if="themeStore.noel" class="bonnet" viewBox="0 0 40 34" aria-hidden="true">
             <path d="M7 24C9 14 16 6 31 6C27 11 28 17 31 24Z" fill="#C0392B" />
             <circle cx="32" cy="6" r="4.2" fill="#FFFFFF" stroke="#D9D2C4" stroke-width="0.8" />
@@ -42,10 +57,63 @@
               <button class="dropdown-item" @click="ouvrirModalePassword">
                 <i class="ti ti-lock"></i> Changer le mot de passe
               </button>
-              <button class="dropdown-item" @click="themeStore.toggleTheme()">
-                <i class="ti" :class="themeStore.theme === 'dark' ? 'ti-sun' : 'ti-moon'"></i>
-                {{ themeStore.theme === 'dark' ? 'Mode clair' : 'Mode sombre' }}
-              </button>
+              <div class="dropdown-divider"></div>
+              <!-- Apparence : appliquée tout de suite, gardée sur le compte (les
+                   clics ici ne referment pas le menu, on voit le résultat) -->
+              <div class="apparence" role="group" aria-labelledby="apparence-titre">
+                <span id="apparence-titre" class="apparence-titre">Apparence</span>
+                <div class="apparence-styles" role="radiogroup" aria-label="Thème">
+                  <button
+                    v-for="st in STYLES"
+                    :key="st.cle"
+                    type="button"
+                    role="radio"
+                    class="apparence-style"
+                    :class="[`apercu-${st.cle}`, { actif: themeStore.style === st.cle }]"
+                    :style="{ '--marque-apercu': couleurCarnet.pastille }"
+                    :aria-checked="themeStore.style === st.cle ? 'true' : 'false'"
+                    @click="choisirStyle(st.cle)"
+                  >
+                    <span class="apparence-vignette" aria-hidden="true"></span>
+                    <span class="apparence-nom">{{ st.label }}</span>
+                  </button>
+                </div>
+                <div v-if="themeStore.carnet" class="apparence-couleurs" role="radiogroup" aria-label="Couleur du carnet">
+                  <button
+                    v-for="c in COULEURS_CARNET"
+                    :key="c.cle"
+                    type="button"
+                    role="radio"
+                    class="apparence-couleur"
+                    :class="{ actif: themeStore.couleur === c.cle }"
+                    :style="{ '--pastille': themeStore.theme === 'dark' ? c.pastilleSombre : c.pastille }"
+                    :aria-checked="themeStore.couleur === c.cle ? 'true' : 'false'"
+                    :aria-label="c.label"
+                    :title="c.label"
+                    @click="choisirCouleur(c.cle)"
+                  ></button>
+                </div>
+                <button
+                  type="button"
+                  class="dropdown-item"
+                  role="switch"
+                  :aria-checked="themeStore.noel ? 'true' : 'false'"
+                  @click="choisirNoel(!themeStore.noel)"
+                >
+                  <i class="ti ti-christmas-tree"></i> Thème de Noël
+                  <span class="interrupteur" :class="{ actif: themeStore.noel }" aria-hidden="true"></span>
+                </button>
+                <button
+                  type="button"
+                  class="dropdown-item"
+                  role="switch"
+                  :aria-checked="themeStore.theme === 'dark' ? 'true' : 'false'"
+                  @click="themeStore.toggleTheme()"
+                >
+                  <i class="ti ti-moon"></i> Mode sombre
+                  <span class="interrupteur" :class="{ actif: themeStore.theme === 'dark' }" aria-hidden="true"></span>
+                </button>
+              </div>
               <div class="dropdown-divider"></div>
               <button class="dropdown-item danger" @click="deconnexion">
                 <i class="ti ti-logout"></i> Se déconnecter
@@ -159,6 +227,8 @@ import ConsentementModal from './ConsentementModal.vue'
 import BienvenueModal from './BienvenueModal.vue'
 import VoileCodePrepa from './VoileCodePrepa.vue'
 import AnnonceTheme from './AnnonceTheme.vue'
+import { useApparence } from '../composables/useApparence'
+import { STYLES, COULEURS_CARNET } from '../data/apparence'
 import { promptInstallation as installPrompt } from '../services/installationPwa'
 import { erreurMotDePasse } from '../utils/motDePasse'
 import { animate, set, spring } from 'animejs'
@@ -244,10 +314,21 @@ export default {
       menuOuvert.value = false
       profilOuvert.value = true
     }
+    // Apparence (menu du compte)
+    const { enregistrer: enregistrerApparence, choisirStyle, choisirCouleur, choisirNoel } = useApparence()
+    const couleurCarnet = computed(() => COULEURS_CARNET.find((c) => c.cle === themeStore.couleur) || COULEURS_CARNET[0])
+
+    // Compte relu à l'ouverture : l'annonce du thème attend l'apparence
+    // enregistrée sur le compte (choisie peut-être sur un autre appareil).
+    const compteRelu = ref(false)
     const rafraichirUtilisateur = async () => {
       try {
         const user = await get('/users/me')
         authStore.setAuth(authStore.token, user.role, user)
+        compteRelu.value = true
+        // Compte sans apparence enregistrée mais un choix fait sur cet
+        // appareil (avant que le choix ne suive le compte) : on le lui garde.
+        if (user.apparence_style == null && (themeStore.carnet || themeStore.noel)) enregistrerApparence()
       } catch (e) {
         console.error('Erreur rechargement du compte:', e)
       }
@@ -267,9 +348,11 @@ export default {
     // Annonce du nouveau thème : une fois, après l'accord et la bienvenue, à
     // qui ne l'a pas déjà choisi (et pas sous le voile du code prépa).
     const annoncesVues = ref(lireAnnoncesVues())
+    // Pour les comptes qui n'ont encore rien choisi dans le menu
     const annonceThemeVisible = computed(() => {
       const id = authStore.user?.id
-      return id != null && !themeStore.carnet && !voileCodePrepa.value && !annoncesVues.value.includes(id)
+      return compteRelu.value && id != null && authStore.user.apparence_style == null &&
+        !themeStore.carnet && !voileCodePrepa.value && !annoncesVues.value.includes(id)
     })
     const fermerAnnonceTheme = () => {
       const id = authStore.user?.id
@@ -414,6 +497,7 @@ export default {
       authStore, themeStore, roleLabel, initiales, urlApi, barreBas, indicateur,
       profilOuvert, ouvrirProfil, rafraichirUtilisateur, accordRequis, bienvenueFermee, bienvenueRequise, voileCodePrepa,
       annonceThemeVisible, fermerAnnonceTheme,
+      STYLES, COULEURS_CARNET, couleurCarnet, choisirStyle, choisirCouleur, choisirNoel,
       menuOuvert, toggleMenu, avatarRef, deconnexion,
       modalePassword, ouvrirModalePassword, fermerModalePassword,
       form, changerPassword, loadingPassword, passwordError, passwordSuccess,
@@ -491,6 +575,8 @@ export default {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-dropdown);
   min-width: 230px;
+  width: 268px;
+  max-width: calc(100vw - 2 * var(--spacing-lg));
   z-index: 100;
   overflow: hidden;
   transform-origin: top right;
@@ -668,6 +754,93 @@ export default {
 
 }
 
+/* --- Apparence (menu du compte) --- */
+.apparence { display: flex; flex-direction: column; padding: var(--spacing-sm) 0 var(--spacing-xs); }
+.apparence-titre {
+  padding: 0 var(--spacing-lg) 6px;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+.apparence-styles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-sm); padding: 0 var(--spacing-lg); }
+.apparence-style {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 6px;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  font: inherit;
+  color: var(--color-text-body);
+  cursor: pointer;
+  text-align: center;
+}
+.apparence-style.actif { border-color: var(--color-primary); box-shadow: 0 0 0 1px var(--color-primary); }
+.apparence-nom { font-size: var(--font-size-xs); font-weight: 600; line-height: 1.2; }
+/* Vignettes dessinées : le néon et la page de carnet */
+.apparence-vignette { position: relative; display: block; height: 34px; border-radius: 4px; overflow: hidden; }
+.apercu-neon .apparence-vignette { background: linear-gradient(135deg, #2A2268, #0C0A22); }
+.apercu-neon .apparence-vignette::after {
+  content: '';
+  position: absolute; left: 10px; right: 10px; bottom: 10px; height: 5px; border-radius: 999px;
+  background: linear-gradient(90deg, #C2BCFF, #4FE3D6);
+}
+.apercu-carnet .apparence-vignette { background: #F2EEE5; box-shadow: inset 0 0 0 1px #BCB2A1; }
+.apercu-carnet .apparence-vignette::before {
+  content: '';
+  position: absolute; left: 7px; top: 7px; width: 13px; height: 13px; border-radius: 3px;
+  background: var(--marque-apercu, #C2412D);
+}
+.apercu-carnet .apparence-vignette::after {
+  content: '';
+  position: absolute; left: 26px; right: 8px; top: 13px;
+  border-bottom: 2px dotted #BCB2A1;
+  box-shadow: 0 9px 0 -0.5px #1C1A17;
+}
+.apparence-couleurs { display: flex; gap: 8px; padding: var(--spacing-sm) var(--spacing-lg) 2px; }
+.apparence-couleur {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 2px solid var(--color-bg);
+  border-radius: 50%;
+  background: var(--pastille);
+  box-shadow: 0 0 0 1px var(--color-border-strong);
+  cursor: pointer;
+}
+.apparence-couleur.actif { box-shadow: 0 0 0 2px var(--color-text); }
+/* Interrupteur : rond quel que soit le thème */
+.interrupteur {
+  margin-left: auto;
+  width: 34px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-border-strong);
+  background: var(--color-bg-tertiary);
+  position: relative;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+.interrupteur::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  transition: transform var(--transition-fast), background var(--transition-fast);
+}
+.interrupteur.actif { background: var(--color-valid-text); border-color: var(--color-valid-text); }
+.interrupteur.actif::after { transform: translateX(14px); background: var(--color-bg); }
+@media (prefers-reduced-motion: reduce) {
+  .interrupteur, .interrupteur::after { transition: none; }
+}
+
 /* --- Thème de Noël (les deux styles) --- */
 /* Contexte d'empilement : la neige (z-index -1) passe au-dessus du fond et
    sous tout le reste, fenêtres comprises. Elle tombe en haut de l'écran et
@@ -695,6 +868,9 @@ export default {
   box-shadow: none;
 }
 [data-style='carnet'] .brand-icon { border-radius: 18%; box-shadow: none; }
+[data-style='carnet'] .logo-tuile { fill: var(--color-marque); }
+[data-style='carnet'] .logo-glyphe { fill: var(--color-on-marque); }
+[data-style='carnet'] .apparence-style.actif { border-color: var(--color-text); box-shadow: 0 0 0 1px var(--color-text); }
 /* Le nom en condensée capitale, comme sur un maillot */
 [data-style='carnet'] .brand-text h1 {
   font-family: var(--font-display);

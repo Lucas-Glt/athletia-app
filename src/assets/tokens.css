@@ -631,23 +631,34 @@ input, select, textarea, button {
   --color-macro-lipides: #199e70;
 }
 
-/* Thème de Noël sur le nouveau thème : le rouge du prépa vire au rouge de
-   Noël, les jauges à l'or, le vert de validation au vert sapin. Les décors
+/* Couleur du carnet (menu du compte) : la tuile du logo et le rouge du
+   prépa (tampon du niveau, « aujourd'hui », ses mots). Rouge piste par
+   défaut (ci-dessus) ; contrastes vérifiés : annotations ≥ 4,7:1 sur le
+   papier, ≥ 5,6:1 sur l'ardoise. Mêmes clés que src/data/apparence.js. */
+[data-style='carnet'][data-couleur='orange'] { --color-marque: #D2601A; --color-accent: #B04B0C; }
+[data-style='carnet'][data-couleur='bleu'] { --color-marque: #2C6FB0; --color-accent: #24609B; }
+[data-style='carnet'][data-couleur='vert'] { --color-marque: #2F7A4D; --color-accent: #276A42; }
+[data-style='carnet'][data-couleur='prune'] { --color-marque: #8A3B6E; --color-accent: #7C3263; }
+[data-style='carnet'][data-couleur='encre'] { --color-marque: #1C1A17; --color-accent: #1C1A17; }
+[data-style='carnet'][data-theme='dark'][data-couleur='orange'] { --color-marque: #DD6B26; --color-accent: #F09A5B; }
+[data-style='carnet'][data-theme='dark'][data-couleur='bleu'] { --color-marque: #3A7CC0; --color-accent: #8DB8E8; }
+[data-style='carnet'][data-theme='dark'][data-couleur='vert'] { --color-marque: #348457; --color-accent: #86CDA0; }
+[data-style='carnet'][data-theme='dark'][data-couleur='prune'] { --color-marque: #9A4A80; --color-accent: #DC9AC6; }
+[data-style='carnet'][data-theme='dark'][data-couleur='encre'] { --color-marque: #EFEBE1; --color-on-marque: #191D1A; --color-accent: #EFEBE1; }
+
+/* Thème de Noël par-dessus le carnet : les jauges virent à l'or, le vert de
+   validation au vert sapin ; la couleur choisie reste. Les décors
    (guirlande, neige, bonnet) vivent dans base.css et AppLayout, pour les
    deux styles. */
 [data-style='carnet'][data-saison='noel'] {
-  --color-accent: #B3261E;
   --color-surligneur: #E9C46A;
-  --color-marque: #B3261E;
   --color-valid-text: #1F6B45;
   --color-valid-text-strong: #18563A;
   --color-valid-border-strong: #3F8A5E;
 }
 
 [data-style='carnet'][data-theme='dark'][data-saison='noel'] {
-  --color-accent: #EF7B6C;
   --color-surligneur: #E9C46A;
-  --color-marque: #C9382B;
   --color-valid-text: #8FD3A6;
   --color-valid-text-strong: #B4E3C3;
 }

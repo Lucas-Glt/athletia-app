@@ -17,10 +17,10 @@ export const SIGNATURE_MOT = 'À vos barres…'
 export const NOTES_MAJ = [
   {
     date: '1er décembre 2026',
-    titre: 'Un nouveau thème à essayer',
+    titre: "Nouveau thème : carnet d'entraînement",
     points: [
-      'Un thème plus fort en caractère est en test : allume-le dans Mon profil, rubrique Apparence, et dis à ton prépa ce que tu en penses.',
-      'Pour les fans de Noël, le thème de Noël est là aussi, au même endroit.'
+      "Un thème plus fort en caractère : choisis-le dans le menu de tes initiales, en haut à droite, avec sa couleur parmi six. Ton choix te suit sur tous tes appareils.",
+      "Pour les fans de Noël, le thème de Noël s'ajoute par-dessus, au même endroit."
     ]
   },
   {

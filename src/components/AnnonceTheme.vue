@@ -1,11 +1,11 @@
 <template>
-  <!-- Annonce du nouveau thème (bêta), une fois par compte sur cet appareil :
-       un aperçu dessiné aux couleurs du thème, l'essayer d'un geste. Le
-       choix se change ensuite dans « Mon profil ». -->
+  <!-- Annonce du thème « Carnet d'entraînement », une fois par compte sur cet
+       appareil : un aperçu dessiné à ses couleurs, l'essayer d'un geste. Le
+       choix (thème, couleur, Noël) se change ensuite dans le menu du compte. -->
   <div class="modal-overlay" @click.self="plusTard">
     <div class="modal annonce" role="dialog" aria-modal="true" aria-labelledby="annonce-titre">
       <div class="modal-header">
-        <h3 id="annonce-titre">Un nouveau thème à essayer</h3>
+        <h3 id="annonce-titre">Nouveau thème : carnet d'entraînement</h3>
         <button class="modal-close" aria-label="Fermer" @click="plusTard"><i class="ti ti-x"></i></button>
       </div>
       <div class="modal-body">
@@ -25,18 +25,18 @@
         </div>
 
         <p class="annonce-texte">
-          Hey ! Je travaille sur un thème plus fort en caractère et moins « IA ».
-          Essayez-le et donnez-moi votre avis !
+          Hey ! Je vous propose un thème plus fort en caractère et moins « IA » :
+          le carnet d'entraînement. Essayez-le, choisissez sa couleur et donnez-moi votre avis !
         </p>
         <label class="annonce-noel">
           <input v-model="avecNoel" type="checkbox" />
           <span><strong>PS :</strong> pour les fans de Noël, le thème de Noël est là aussi. L'activer en même temps</span>
         </label>
-        <p class="annonce-aide">Vous pourrez changer à tout moment dans « Mon profil ».</p>
+        <p class="annonce-aide">Thème, couleur et Noël se changent à tout moment dans le menu de vos initiales, en haut à droite.</p>
       </div>
       <div class="modal-footer">
         <button class="btn" @click="plusTard">Plus tard</button>
-        <button class="btn btn-primary" @click="essayer">Essayer le nouveau thème</button>
+        <button class="btn btn-primary" @click="essayer">Essayer le carnet</button>
       </div>
     </div>
   </div>
@@ -45,21 +45,29 @@
 <script>
 import { ref } from 'vue'
 import { useThemeStore } from '../stores/theme'
+import { useApparence } from '../composables/useApparence'
 
 export default {
   emits: ['fermee'],
   setup(_, { emit }) {
     const themeStore = useThemeStore()
+    const { enregistrer } = useApparence()
     const avecNoel = ref(false)
 
+    // Appliqué tout de suite, gardé sur le compte (un seul envoi)
     const essayer = () => {
       themeStore.setStyle('carnet')
       if (avecNoel.value) themeStore.setNoel(true)
+      enregistrer()
       emit('fermee')
     }
-    // Rien ne change : l'annonce ne reviendra pas, le profil garde le choix
+    // Le thème ne change pas (Noël, si la case est cochée) ; l'annonce ne
+    // reviendra pas, le menu du compte garde le choix
     const plusTard = () => {
-      if (avecNoel.value) themeStore.setNoel(true)
+      if (avecNoel.value) {
+        themeStore.setNoel(true)
+        enregistrer()
+      }
       emit('fermee')
     }
 

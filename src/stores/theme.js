@@ -1,4 +1,8 @@
 import { defineStore } from 'pinia'
+import { STYLES, COULEURS_CARNET, COULEUR_DEFAUT } from '../data/apparence'
+
+const CLES_STYLES = STYLES.map((s) => s.cle)
+const CLES_COULEURS = COULEURS_CARNET.map((c) => c.cle)
 
 function themeInitiale() {
   const stockee = localStorage.getItem('theme')
@@ -6,25 +10,27 @@ function themeInitiale() {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
-// Style de l'appli : 'neon' (celui de toujours) ou 'carnet', le nouveau thème
-// en bêta, choisi dans « Mon profil ». Mêmes règles dans index.html, qui le
-// pose avant le premier affichage.
-export const STYLES = ['neon', 'carnet']
-function styleInitial() {
-  const stocke = localStorage.getItem('style')
-  return STYLES.includes(stocke) ? stocke : 'neon'
+const lire = (cle, valides, defaut) => {
+  const v = localStorage.getItem(cle)
+  return valides.includes(v) ? v : defaut
 }
 
+// Style ('neon' classique ou 'carnet'), couleur du carnet et thème de Noël :
+// choisis dans le menu du compte, gardés sur le compte (cf. useApparence) et
+// en local pour le premier affichage — index.html les pose avant que l'appli
+// ne charge, avec les mêmes règles.
 export const useThemeStore = defineStore('theme', {
   state: () => ({
     theme: themeInitiale(),
-    style: styleInitial(),
-    // Thème de Noël : seulement pour qui l'allume (« Mon profil »)
+    style: lire('style', CLES_STYLES, 'neon'),
+    couleur: lire('couleur', CLES_COULEURS, COULEUR_DEFAUT),
     noel: localStorage.getItem('theme-noel') === '1'
   }),
 
   getters: {
-    carnet: (state) => state.style === 'carnet'
+    carnet: (state) => state.style === 'carnet',
+    // Ce qui s'enregistre sur le compte (PUT /users/me/apparence)
+    apparence: (state) => ({ style: state.style, couleur: state.couleur, noel: state.noel })
   },
 
   actions: {
@@ -32,8 +38,19 @@ export const useThemeStore = defineStore('theme', {
       const racine = document.documentElement
       racine.setAttribute('data-theme', this.theme)
       racine.setAttribute('data-style', this.style)
+      racine.setAttribute('data-couleur', this.couleur)
       if (this.noel) racine.setAttribute('data-saison', 'noel')
       else racine.removeAttribute('data-saison')
+    },
+
+    memoriser() {
+      try {
+        localStorage.setItem('style', this.style)
+        localStorage.setItem('couleur', this.couleur)
+        localStorage.setItem('theme-noel', this.noel ? '1' : '0')
+      } catch {
+        // stockage refusé : le choix vaut pour cette visite
+      }
     },
 
     setTheme(theme) {
@@ -47,15 +64,49 @@ export const useThemeStore = defineStore('theme', {
     },
 
     setStyle(style) {
-      if (!STYLES.includes(style)) return
+      if (!CLES_STYLES.includes(style)) return
       this.style = style
-      localStorage.setItem('style', style)
+      this.memoriser()
+      this.appliquer()
+    },
+
+    setCouleur(couleur) {
+      if (!CLES_COULEURS.includes(couleur)) return
+      this.couleur = couleur
+      this.memoriser()
       this.appliquer()
     },
 
     setNoel(actif) {
       this.noel = !!actif
-      localStorage.setItem('theme-noel', this.noel ? '1' : '0')
+      this.memoriser()
+      this.appliquer()
+    },
+
+    // Le compte relu (/users/me) fait foi : le choix suit la personne d'un
+    // appareil à l'autre. Jamais choisi sur le compte (apparence_style
+    // null) : on garde celui de cet appareil, sauf s'il est celui d'un autre
+    // compte (appareil partagé) — retour alors au thème par défaut.
+    depuisCompte(user) {
+      if (user?.id == null) return
+      const compteLocal = localStorage.getItem('apparence-compte')
+      try {
+        localStorage.setItem('apparence-compte', String(user.id))
+      } catch {
+        // stockage refusé : sans effet sur le choix affiché
+      }
+      if (user.apparence_style != null) {
+        this.style = CLES_STYLES.includes(user.apparence_style) ? user.apparence_style : 'neon'
+        this.couleur = CLES_COULEURS.includes(user.apparence_couleur) ? user.apparence_couleur : COULEUR_DEFAUT
+        this.noel = !!user.apparence_noel
+      } else if (compteLocal && compteLocal !== String(user.id)) {
+        this.style = 'neon'
+        this.couleur = COULEUR_DEFAUT
+        this.noel = false
+      } else {
+        return
+      }
+      this.memoriser()
       this.appliquer()
     }
   }
