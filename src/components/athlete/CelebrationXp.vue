@@ -138,16 +138,18 @@ export default {
       const depart = pastille.getBoundingClientRect()
       const puce = document.createElement('span')
       puce.textContent = `+${formatFr(gain.xp)}`
+      // Nouveau thème : une étiquette d'encre, sans lueur
+      const carnet = document.documentElement.getAttribute('data-style') === 'carnet'
       Object.assign(puce.style, {
         position: 'fixed',
         zIndex: '301',
         pointerEvents: 'none',
-        padding: '4px 10px',
-        borderRadius: '999px',
-        background: 'linear-gradient(90deg, #7F77DD, #2BB8AE)',
-        color: '#fff',
-        font: '800 14px/1.2 var(--font-sans)',
-        boxShadow: '0 0 14px rgba(79, 227, 214, 0.55)'
+        padding: carnet ? '2px 8px' : '4px 10px',
+        borderRadius: carnet ? '2px' : '999px',
+        background: carnet ? 'var(--color-primary)' : 'linear-gradient(90deg, #7F77DD, #2BB8AE)',
+        color: carnet ? 'var(--color-on-primary)' : '#fff',
+        font: carnet ? '700 17px/1.2 var(--font-display)' : '800 14px/1.2 var(--font-sans)',
+        boxShadow: carnet ? 'none' : '0 0 14px rgba(79, 227, 214, 0.55)'
       })
       document.body.appendChild(puce)
       const x0 = depart.left + depart.width / 2 - puce.offsetWidth / 2
@@ -425,4 +427,55 @@ export default {
 @media (prefers-reduced-motion: reduce) {
   .gain-enter-active, .niveau-rayons { animation: none; }
 }
+
+/* ===== Nouveau thème « carnet » (bêta, cf. stores/theme.js) ===== */
+/* Le gain : une étiquette de papier, le chiffre en condensée */
+[data-style='carnet'] .gain {
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--color-text);
+  background: var(--color-bg);
+  color: var(--color-text);
+  box-shadow: 0 10px 24px -12px rgba(28, 26, 23, 0.5);
+}
+[data-style='carnet'] .gain-xp {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: var(--color-text);
+}
+[data-style='carnet'] .gain-motif { color: var(--color-text-secondary); }
+[data-style='carnet'] .gain-niveau { font-family: var(--font-display); font-size: var(--font-size-sm); color: var(--color-accent); }
+[data-style='carnet'] .gain-piste { height: 8px; border-radius: 0; background: var(--color-bg-tertiary); }
+[data-style='carnet'] .gain-rempli { border-radius: 0; background: var(--color-surligneur); box-shadow: none; }
+/* Passage de niveau : le tampon du nouveau niveau, frappé de travers */
+[data-style='carnet'] .niveau-overlay {
+  background: rgba(28, 26, 23, 0.92);
+  color: #F6F1E7;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+[data-style='carnet'] .niveau-flash { background: radial-gradient(circle, rgba(246, 241, 231, 0.9), rgba(246, 241, 231, 0.25) 35%, transparent 65%); }
+[data-style='carnet'] .niveau-rayons { background: repeating-conic-gradient(rgba(246, 241, 231, 0.1) 0deg 10deg, transparent 10deg 20deg); }
+[data-style='carnet'] .niveau-badge {
+  background: #F6F1E7;
+  border: 5px solid #C2412D;
+  color: #C2412D;
+  transform: rotate(-8deg);
+  box-shadow: none;
+}
+[data-style='carnet'] .niveau-sur-titre {
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #F3DD5A;
+}
+[data-style='carnet'] .niveau-scene h2 { font-size: 64px; font-weight: 700; line-height: 1; letter-spacing: 0; text-transform: uppercase; }
+[data-style='carnet'] .niveau-titre { font-family: var(--font-plume); font-size: 34px; font-weight: 600; color: #F6F1E7; }
+[data-style='carnet'] .niveau-continuer { background: #F6F1E7; border-color: #F6F1E7; color: #1C1A17; }
 </style>

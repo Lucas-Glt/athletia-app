@@ -100,4 +100,14 @@ export default {
 @media (max-width: 768px) {
   .popup-wrap.is-banniere { bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom)); }
 }
+
+/* ===== Nouveau thème « carnet » (bêta, cf. stores/theme.js) ===== */
+[data-style='carnet'] .popup-titre {
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  line-height: 1.15;
+}
+[data-style='carnet'] .is-banniere .popup-carte { border-top: 2px solid var(--color-text); }
+[data-style='carnet'] .popup-wrap.is-bloquant { background: rgba(28, 26, 23, 0.55); }
 </style>

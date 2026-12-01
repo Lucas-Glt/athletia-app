@@ -1476,4 +1476,48 @@ button.tuile:hover { border-color: var(--color-primary); box-shadow: var(--shado
   .series-chips { padding-left: 0; }
   .prog-head, .prog-body, .prog-actions { padding-left: var(--spacing-md); padding-right: var(--spacing-md); }
 }
+
+/* ===== Nouveau thème « carnet » (bêta, cf. stores/theme.js) ===== */
+/* La page de garde de l'athlète : sous un trait d'encre, sans carte */
+[data-style='carnet'] .fiche-header {
+  padding: var(--spacing-lg) 2px;
+  background: none;
+  border: none;
+  border-top: 2px solid var(--color-text);
+  border-bottom: 1px solid var(--color-border-strong);
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-style='carnet'] .fiche-avatar {
+  background: var(--color-bg);
+  border: 2px solid var(--color-text);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 24px;
+}
+[data-style='carnet'] .activite-inactif .fiche-avatar { background: var(--color-bg); border-color: var(--color-border-strong); }
+[data-style='carnet'] .fiche-header-info h3 { font-size: 32px; font-weight: 700; line-height: 1.05; letter-spacing: 0; }
+[data-style='carnet'] .jauge { height: 8px; border-radius: 0; }
+[data-style='carnet'] .jauge-remplie { border-radius: 0; background: var(--color-surligneur); box-shadow: none; }
+/* Onglets : des intercalaires, le mot seul */
+[data-style='carnet'] .tabs { border-bottom: 1px solid var(--color-border-strong); }
+[data-style='carnet'] .tab { font-family: var(--font-display); font-size: var(--font-size-lg); font-weight: 600; }
+[data-style='carnet'] .tab i { display: none; }
+[data-style='carnet'] .tab.active { color: var(--color-text); border-bottom: 3px solid var(--color-text); font-weight: 700; }
+/* En bref : des cases de formulaire sous un filet d'encre, sans cartes */
+[data-style='carnet'] .en-bref { gap: 0 var(--spacing-md); }
+[data-style='carnet'] .tuile {
+  gap: 2px;
+  padding: var(--spacing-sm) 2px var(--spacing-md);
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--color-text);
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-style='carnet'] button.tuile { transition: background var(--transition-fast); }
+[data-style='carnet'] button.tuile:hover { background: var(--color-bg-hover); border-color: var(--color-text); box-shadow: none; }
+[data-style='carnet'] .tuile-alerte { background: none; border-top: 3px solid var(--color-danger-text); }
+[data-style='carnet'] .tuile-label .ti { display: none; }
+[data-style='carnet'] .tuile-valeur { font-family: var(--font-display); font-size: 30px; line-height: 1.05; letter-spacing: 0; }
 </style>

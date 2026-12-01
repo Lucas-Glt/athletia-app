@@ -220,4 +220,61 @@ export default {
 @media (prefers-reduced-motion: reduce) {
   .carte-holo::after { animation: none; }
 }
+
+/* ===== Nouveau thème « carnet » (bêta, cf. stores/theme.js) ===== */
+/* Vignette imprimée : carton crème, double filet d'encre, emblème au trait,
+   sans reflet holographique */
+[data-style='carnet'] .carte-titre { --carton: #F7F2E7; --encre: #1C1A17; color: var(--encre); }
+[data-style='carnet'] .carte-titre :deep(.atropos-shadow) { background: rgba(28, 26, 23, 0.55); }
+[data-style='carnet'] .carte-face {
+  border-radius: 0.45em;
+  background: var(--carton);
+  border: 1px solid rgba(28, 26, 23, 0.25);
+  box-shadow: 0 14px 30px -14px rgba(28, 26, 23, 0.6);
+}
+[data-style='carnet'] .carte-motif {
+  inset: 0.55em;
+  border: 2px solid var(--encre);
+  border-radius: 0.2em;
+  background: none;
+}
+[data-style='carnet'] .carte-niveau {
+  top: 1.1em;
+  left: 1.1em;
+  padding: 0.1em 0.45em;
+  border-radius: 0;
+  background: var(--encre);
+  color: var(--carton);
+  font-family: var(--font-display);
+  font-size: 0.85em;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+[data-style='carnet'] .carte-embleme { border: 0.14em solid #C2412D; color: #C2412D; background: none; box-shadow: none; }
+[data-style='carnet'] .carte-embleme .ti { color: inherit; }
+[data-style='carnet'] .carte-nom {
+  font-family: var(--font-display);
+  font-size: 1.7em;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+[data-style='carnet'] .carte-phrase { font-size: 0.8em; font-style: normal; color: #5F584E; }
+[data-style='carnet'] .carte-titre:not(.verrouillee) .carte-phrase { font-family: var(--font-plume); font-size: 1.15em; color: #34302A; }
+[data-style='carnet'] .carte-marque {
+  bottom: 1.05em;
+  font-family: var(--font-display);
+  font-size: 0.7em;
+  letter-spacing: 0.24em;
+  color: rgba(28, 26, 23, 0.45);
+}
+[data-style='carnet'] .carte-holo { display: none; }
+[data-style='carnet'] .verrouillee .carte-face { background: #E6E0D4; }
+[data-style='carnet'] .verrouillee .carte-motif { border-style: dashed; border-color: rgba(28, 26, 23, 0.35); background: none; }
+[data-style='carnet'] .verrouillee .carte-embleme { border-color: rgba(28, 26, 23, 0.25); color: rgba(28, 26, 23, 0.25); background: none; box-shadow: none; }
+[data-style='carnet'] .verrouillee .carte-embleme .ti { color: inherit; filter: none; }
+[data-style='carnet'] .verrouillee .carte-nom { color: rgba(28, 26, 23, 0.5); }
+[data-style='carnet'] .verrouillee .carte-niveau { background: rgba(28, 26, 23, 0.35); color: var(--carton); }
+[data-style='carnet'] .verrouillee .carte-phrase { color: rgba(28, 26, 23, 0.5); }
 </style>

@@ -11,6 +11,38 @@
       <div v-if="chargement" class="modal-body"><p class="empty">Chargement…</p></div>
 
       <div v-else-if="profil" class="modal-body">
+        <!-- Apparence : réglages de cet appareil, appliqués tout de suite
+             (sans « Enregistrer ») -->
+        <section class="apparence" aria-labelledby="apparence-titre">
+          <span id="apparence-titre" class="code-titre">Apparence</span>
+          <button
+            type="button"
+            class="apparence-ligne"
+            role="switch"
+            :aria-checked="themeStore.carnet ? 'true' : 'false'"
+            @click="themeStore.setStyle(themeStore.carnet ? 'neon' : 'carnet')"
+          >
+            <span class="apparence-texte">
+              <strong>Nouveau thème <span class="apparence-beta">bêta</span></strong>
+              <span>Plus fort en caractère, moins « IA ». En test : vos retours sont les bienvenus.</span>
+            </span>
+            <span class="interrupteur" :class="{ actif: themeStore.carnet }" aria-hidden="true"></span>
+          </button>
+          <button
+            type="button"
+            class="apparence-ligne"
+            role="switch"
+            :aria-checked="themeStore.noel ? 'true' : 'false'"
+            @click="themeStore.setNoel(!themeStore.noel)"
+          >
+            <span class="apparence-texte">
+              <strong>Thème de Noël</strong>
+              <span>Une guirlande, un bonnet sur le logo et un peu de neige.</span>
+            </span>
+            <span class="interrupteur" :class="{ actif: themeStore.noel }" aria-hidden="true"></span>
+          </button>
+        </section>
+
         <!-- Photo -->
         <div class="profil-photo-ligne">
           <span class="profil-avatar">
@@ -128,6 +160,7 @@ import { useApi, urlApi } from '../services/api'
 import { afficherToast } from '../composables/useToast'
 import PolitiqueConfidentialite from './PolitiqueConfidentialite.vue'
 import CodeCoach from './prepa/CodeCoach.vue'
+import { useThemeStore } from '../stores/theme'
 
 const SEXES = [
   { valeur: 'homme', label: 'Homme' },
@@ -303,7 +336,10 @@ export default {
       succes.value = resultat.message
     })
 
+    const themeStore = useThemeStore()
+
     return {
+      themeStore,
       SEXES, urlApi, profil, form, chargement, envoi, envoiPhoto, envoiCode, erreur, succes, code, aujourdhui,
       initiales, peutSaisirCode, libelleCode, enregistrer, choisirPhoto, retirerPhoto, saisirCode, politiqueOuverte,
       emailsActifs, envoiLien, envoyerLien
@@ -381,4 +417,68 @@ export default {
   letter-spacing: 1px;
 }
 .success { color: var(--color-valid-text-strong); font-size: var(--font-size-sm); margin: 0; }
+
+/* --- Apparence --- */
+.apparence {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: var(--spacing-md);
+  border-bottom: 1px solid var(--color-border);
+}
+.apparence-ligne {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: var(--spacing-sm) 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.apparence-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.apparence-texte strong { font-size: var(--font-size-sm); color: var(--color-text); }
+.apparence-texte > span { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
+.apparence-beta {
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text-strong);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+/* Interrupteur : rond quel que soit le thème */
+.interrupteur {
+  width: 40px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-border-strong);
+  background: var(--color-bg-tertiary);
+  position: relative;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+.interrupteur::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  transition: transform var(--transition-fast), background var(--transition-fast);
+}
+.interrupteur.actif { background: var(--color-valid-text); border-color: var(--color-valid-text); }
+.interrupteur.actif::after { transform: translateX(16px); background: var(--color-bg); }
+@media (prefers-reduced-motion: reduce) {
+  .interrupteur, .interrupteur::after { transition: none; }
+}
 </style>

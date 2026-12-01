@@ -2,6 +2,8 @@
   <div class="mes-stats">
     <!-- Niveau, XP et série en cours -->
     <CarteNiveau />
+    <!-- Thème de Noël : un mot de saison -->
+    <p v-if="themeStore.noel" class="mot-saison">Bonnes fêtes ! La bûche, c'est après la séance.</p>
 
     <!-- Ordinateur : à gauche ce qu'il y a à faire aujourd'hui, à droite
          où on en est. Téléphone : les colonnes s'effacent (display:
@@ -222,6 +224,7 @@
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useApi } from '../../services/api'
 import { useProgressionStore } from '../../stores/progression'
+import { useThemeStore } from '../../stores/theme'
 import CarteNiveau from './CarteNiveau.vue'
 import CalendrierDiete from './CalendrierDiete.vue'
 import NotesMaj from './NotesMaj.vue'
@@ -505,7 +508,10 @@ export default {
       if (props.focusWellness) { await scrollVers(wellnessEl.value); emit('focus-consomme', 'wellness') }
     })
 
+    const themeStore = useThemeStore()
+
     return {
+      themeStore,
       stats, ressenti, rpeForm, dureeForm, labelRpe, envoyerRessenti, dureeEnHeures, DUREE_MAX,
       wellnessFait, wellnessForm, itemsWellness, wellnessComplet, wellnessManquants, envoyerWellness,
       ajusterSommeil, formatHeures, SOMMEIL_MIN, SOMMEIL_MAX,
@@ -537,6 +543,14 @@ export default {
   touch-action: pan-y;
 }
 .colonne { display: contents; }
+/* Thème de Noël : le mot de saison, en rouge de Noël, écrit à la main dans
+   le nouveau thème */
+.mot-saison { margin: 0; font-family: var(--font-plume); font-size: var(--font-size-base); font-weight: 600; color: #C0392B; }
+[data-theme='dark'] .mot-saison { color: #EF7B6C; }
+[data-style='carnet'] .mot-saison { margin-top: calc(-1 * var(--spacing-sm)); font-size: 22px; transform: rotate(-1deg); }
+@media (min-width: 1024px) {
+  .mes-stats > .mot-saison { grid-column: 1 / -1; }
+}
 
 /* Ordinateur : la page ne s'étire plus sur tout l'écran (boutons du
    wellness de 190 px, cases de régularité géantes). Une colonne centrée
@@ -776,4 +790,54 @@ export default {
   cursor: pointer;
 }
 
+
+/* ===== Nouveau thème « carnet » (bêta, cf. stores/theme.js) ===== */
+/* Une rubrique : un trait d'encre au-dessus, le titre en condensée, le
+   contenu à même la page — pas de carte */
+[data-style='carnet'] .stat-card {
+  padding: var(--spacing-md) 0 var(--spacing-sm);
+  background: transparent;
+  border: none;
+  border-top: 2px solid var(--color-text);
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-style='carnet'] .stat-card-titre { font-family: var(--font-display); font-size: 22px; line-height: 1.1; }
+[data-style='carnet'] .stat-card-titre > .ti { display: none; }
+/* En bref : trois chiffres en ligne, séparés par des filets ; la taille de
+   toujours, dans la condensée */
+[data-style='carnet'] .en-bref {
+  gap: 0;
+  border-top: 1px solid var(--color-border-strong);
+  border-bottom: 1px solid var(--color-border-strong);
+}
+[data-style='carnet'] .bref-tuile {
+  gap: 0;
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: transparent;
+  border: none;
+  border-left: 1px solid var(--color-border);
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-style='carnet'] .bref-tuile:first-child { border-left: none; padding-left: 2px; }
+[data-style='carnet'] .bref-cliquable { transition: background var(--transition-fast); }
+[data-style='carnet'] .bref-cliquable:hover { background: var(--color-bg-hover); border-color: var(--color-border); }
+[data-style='carnet'] .bref-valeur { font-family: var(--font-display); letter-spacing: 0; }
+/* Bascule Séances / Diète : deux cases carrées, la choisie à l'encre */
+[data-style='carnet'] .bascule {
+  padding: 0;
+  gap: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  overflow: hidden;
+}
+[data-style='carnet'] .bascule button { border-radius: 0; }
+[data-style='carnet'] .bascule button.active { background: var(--color-primary); color: var(--color-on-primary); box-shadow: none; }
+[data-style='carnet'] .regularite-case { border-radius: 2px; }
+[data-style='carnet'] .regularite-case.est-aujourdhui { outline: 2px solid var(--color-accent); }
+/* Le mot du prépa sous la séance du jour, de sa main */
+[data-style='carnet'] .jour-mot { color: var(--color-accent); font-family: var(--font-plume); font-size: 19px; line-height: 1.15; }
+[data-style='carnet'] .jour-mot .ti { color: var(--color-accent); font-size: var(--font-size-sm); }
 </style>

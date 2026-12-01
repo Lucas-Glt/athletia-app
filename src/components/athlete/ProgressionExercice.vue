@@ -112,4 +112,17 @@ export default {
   font-size: var(--font-size-base);
   background: var(--color-bg);
 }
+
+/* ===== Nouveau thème « carnet » (bêta, cf. stores/theme.js) ===== */
+/* Une rubrique du carnet, comme sur l'accueil */
+[data-style='carnet'] .progression-card {
+  padding: var(--spacing-md) 0 var(--spacing-sm);
+  background: transparent;
+  border: none;
+  border-top: 2px solid var(--color-text);
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-style='carnet'] .progression-titre { font-family: var(--font-display); font-size: 22px; }
+[data-style='carnet'] .progression-titre .ti { display: none; }
 </style>

@@ -114,4 +114,27 @@ export default {
 
 .modal-saison { max-width: 520px; }
 .saison-explication { margin: 0; font-size: var(--font-size-sm); color: var(--color-text-secondary); }
+
+/* ===== Nouveau thème « carnet » (bêta, cf. stores/theme.js) ===== */
+/* Une ligne entre deux filets */
+[data-style='carnet'] .saison-carte {
+  padding: var(--spacing-sm) 2px;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--color-border-strong);
+  border-bottom: 1px solid var(--color-border-strong);
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-style='carnet'] .saison-carte:hover { background: var(--color-bg-hover); }
+[data-style='carnet'] .saison-icone { width: 36px; height: 36px; border-radius: 50%; }
+[data-style='carnet'] .saison-label {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  text-transform: none;
+  letter-spacing: 0;
+}
+[data-style='carnet'] .saison-titre { font-family: var(--font-display); font-size: 20px; line-height: 1.1; }
+[data-style='carnet'] .saison-titre small { font-family: var(--font-sans); }
 </style>

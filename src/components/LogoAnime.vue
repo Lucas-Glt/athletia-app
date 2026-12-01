@@ -20,6 +20,7 @@
       </linearGradient>
       <path
         :id="ids.a"
+        class="logo-glyphe"
         d="M39 10H61L88 90H68L63.5 76H36.5L32 90H12Z M50 34L58 60H42Z"
         fill-rule="evenodd"
         :fill="`url(#${ids.encre})`"
@@ -28,7 +29,7 @@
       <clipPath :id="ids.t1"><rect x="-40" y="42" width="180" height="23" /></clipPath>
       <clipPath :id="ids.t2"><rect x="-40" y="68" width="180" height="42" /></clipPath>
     </defs>
-    <rect width="100" height="100" rx="22" :fill="`url(#${ids.fond})`" />
+    <rect class="logo-tuile" width="100" height="100" rx="22" :fill="`url(#${ids.fond})`" />
     <g transform="translate(50 50) scale(0.66) translate(-50 -50) translate(10.6 0) skewX(-12)">
       <g :clip-path="`url(#${ids.t0})`"><use ref="t0" :href="`#${ids.a}`" x="9" /></g>
       <g :clip-path="`url(#${ids.t1})`"><use ref="t1" :href="`#${ids.a}`" x="2" /></g>
@@ -125,4 +126,10 @@ export default {
 @media (prefers-reduced-motion: reduce) {
   .logo-anime.allume { animation: none; box-shadow: 0 0 18px 0 rgba(79, 227, 214, 0.22); }
 }
+
+/* Nouveau thème : aplat rouge piste, A crème, sans néon (cf. logo-carnet.svg) */
+[data-style='carnet'] .logo-anime { border-radius: 18%; }
+[data-style='carnet'] .logo-anime.allume { animation: none; box-shadow: none; }
+[data-style='carnet'] .logo-tuile { fill: var(--color-marque); }
+[data-style='carnet'] .logo-glyphe { fill: var(--color-on-marque); }
 </style>

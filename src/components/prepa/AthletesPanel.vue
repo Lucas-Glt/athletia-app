@@ -1160,4 +1160,54 @@ export default {
 @media (max-width: 359px) {
   .cell-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--spacing-sm); }
 }
+
+/* ===== Nouveau thème « carnet » (bêta, cf. stores/theme.js) ===== */
+[data-style='carnet'] .panel-titre { font-size: 30px; font-weight: 700; line-height: 1.05; letter-spacing: 0; }
+/* Le tableau d'affichage : des chiffres sous un trait d'encre ; le filtre
+   choisi encadré à l'encre */
+[data-style='carnet'] .kpi {
+  gap: 0;
+  padding: var(--spacing-sm) var(--spacing-sm) var(--spacing-xs);
+  background: transparent;
+  border: none;
+  border-top: 2px solid var(--color-text);
+  border-radius: 0;
+  box-shadow: none;
+  transition: background var(--transition-fast);
+}
+[data-style='carnet'] .kpi:hover:not(:disabled) { background: var(--color-bg-hover); border-color: var(--color-text); box-shadow: none; }
+[data-style='carnet'] .kpi.active { background: var(--color-bg); border-color: var(--color-text); box-shadow: inset 0 0 0 2px var(--color-text); }
+[data-style='carnet'] .kpi:disabled { background: transparent; border-top-color: var(--color-border-strong); box-shadow: none; }
+[data-style='carnet'] .kpi-valeur { font-family: var(--font-display); letter-spacing: 0; }
+[data-style='carnet'] .detail-bloc-titre { font-family: var(--font-display); font-size: var(--font-size-lg); color: var(--color-text); text-transform: none; letter-spacing: 0; }
+[data-style='carnet'] .chip-filtre.active { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); font-weight: 700; }
+/* Le registre des athlètes : une entrée par ligne, entre deux filets */
+[data-style='carnet'] .athlete-liste { gap: 0; border-top: 2px solid var(--color-text); }
+[data-style='carnet'] .athlete-ligne {
+  padding: var(--spacing-lg) 2px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--color-border-strong);
+  border-radius: 0;
+  box-shadow: none;
+  transition: background var(--transition-fast);
+}
+[data-style='carnet'] .athlete-ligne:hover { background: var(--color-bg-hover); border-color: var(--color-border-strong); box-shadow: none; }
+[data-style='carnet'] .athlete-ligne:focus-visible { outline: 2px solid var(--color-text); outline-offset: -2px; border-color: var(--color-border-strong); box-shadow: none; }
+/* Inactif : l'entrée recule (nom au crayon), sans baisser le contraste des chiffres */
+[data-style='carnet'] .athlete-ligne.activite-inactif { background: transparent; }
+[data-style='carnet'] .athlete-ligne.activite-inactif:hover { background: var(--color-bg-hover); box-shadow: none; }
+[data-style='carnet'] .athlete-ligne.activite-inactif .athlete-nom { color: var(--color-text-secondary); }
+[data-style='carnet'] .avatar-athlete {
+  background: var(--color-bg);
+  border: 1.5px solid var(--color-text);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+}
+[data-style='carnet'] .activite-inactif .avatar-athlete { background: var(--color-bg); border-color: var(--color-border-strong); }
+[data-style='carnet'] .athlete-nom { font-family: var(--font-display); font-size: 22px; font-weight: 700; line-height: 1.1; }
+[data-style='carnet'] .athlete-ligne:hover .chevron-carte { color: var(--color-text); }
+[data-style='carnet'] .cell-seance { padding: 0 0 0 var(--spacing-md); border-left: 2px solid var(--color-border-strong); border-radius: 0; background: none; }
+[data-style='carnet'] .activite-inactif .cell-seance { background: none; }
 </style>

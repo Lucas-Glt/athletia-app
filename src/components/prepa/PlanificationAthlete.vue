@@ -393,4 +393,7 @@ export default {
   .planif-grille { flex: 0 1 560px; }
   .planif-cycles { flex: 1; min-width: 0; position: sticky; top: var(--spacing-lg); }
 }
+
+/* ===== Nouveau thème « carnet » (bêta, cf. stores/theme.js) ===== */
+[data-style='carnet'] .planif-panneau { box-shadow: 0 -6px 24px -8px rgba(28, 26, 23, 0.25); }
 </style>

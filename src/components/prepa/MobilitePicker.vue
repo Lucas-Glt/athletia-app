@@ -210,4 +210,11 @@ export default {
   .mobilite-filtres, .mobilite-corps { padding-left: var(--spacing-md); padding-right: var(--spacing-md); }
   .mobilite-grille { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ===== Nouveau thème « carnet » (bêta, cf. stores/theme.js) ===== */
+[data-style='carnet'] .mobilite-temps {
+  border-radius: var(--radius-sm);
+  background: rgba(28, 26, 23, 0.78);
+  color: #F6F1E7;
+}
 </style>

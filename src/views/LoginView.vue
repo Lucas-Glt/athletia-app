@@ -1,7 +1,9 @@
 <template>
   <div class="login-container">
-    <!-- Nuit néon animée derrière les cartes (WebGL, en pause hors écran) -->
-    <FondNeon class="login-fond" />
+    <!-- Nuit néon animée derrière les cartes (WebGL, en pause hors écran) ;
+         le nouveau thème s'en passe -->
+    <FondNeon v-if="!themeStore.carnet" class="login-fond" />
+    <div v-if="themeStore.noel" class="neige" aria-hidden="true"></div>
     <div class="login-card">
       <div class="login-brand">
         <LogoAnime class="login-logo" :taille="64" :delai="delaiLogo" />
@@ -99,6 +101,7 @@ import InscriptionForm from '../components/InscriptionForm.vue'
 import PolitiqueConfidentialite from '../components/PolitiqueConfidentialite.vue'
 import FondNeon from '../components/FondNeon.vue'
 import LogoAnime from '../components/LogoAnime.vue'
+import { useThemeStore } from '../stores/theme'
 import { DUREE_SPLASH_MS } from '../animations/mouvement'
 
 const ROUTES_PAR_ROLE = {
@@ -239,10 +242,12 @@ export default {
       ? Math.max(150, DUREE_SPLASH_MS + 150 - performance.now())
       : 150
 
+    const themeStore = useThemeStore()
+
     return {
       email, password, error, loading, handleLogin, sessionExpiree, modeInscription, surInscription,
       politiqueOuverte, emailsActifs, modeOubli, emailOubli, messageOubli, ouvrirOubli, fermerOubli, demanderLien,
-      delaiLogo
+      delaiLogo, themeStore
     }
   }
 }
@@ -319,4 +324,24 @@ export default {
   font-size: var(--font-size-base);
   margin-top: var(--spacing-xs);
 }
+/* Thème de Noël : la neige derrière la carte, fixée à l'écran */
+.login-container > .neige { position: fixed; z-index: -1; }
+
+/* ===== Nouveau thème « carnet » (bêta) : une carte simple sur le papier,
+   le nom en grande condensée, sans fond animé ===== */
+[data-style='carnet'] .login-container { background: var(--color-bg-app); }
+[data-style='carnet'] .login-card {
+  border: 1px solid var(--color-border-strong);
+  box-shadow: 0 18px 40px -24px rgba(28, 26, 23, 0.35);
+}
+[data-style='carnet'] .login-brand h1 {
+  font-size: 46px;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-text);
+  margin: 0 0 6px;
+}
+[data-style='carnet'] .login-brand span { font-size: var(--font-size-base); }
+[data-style='carnet'] .lien-politique { color: var(--color-text-secondary); }
 </style>

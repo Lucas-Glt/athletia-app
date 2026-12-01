@@ -64,10 +64,13 @@ export function cascade(elements, { decalage = 40, max = 12, depart = 0 } = {}) 
     .filter((e) => e instanceof HTMLElement && e.offsetParent !== null)
     .slice(0, max)
   if (!cibles.length || mouvementReduit()) return null
+  // Nouveau thème : un simple fondu, sans glissement — une page qu'on tourne,
+  // pas une liste qui « pousse » à chaque écran.
+  const sobre = document.documentElement.getAttribute('data-style') === 'carnet'
   return animate(cibles, {
     opacity: { from: 0 },
-    translateY: { from: 14 },
-    duration: 420,
+    translateY: { from: sobre ? 0 : 14 },
+    duration: sobre ? 260 : 420,
     delay: stagger(decalage, { start: depart }),
     ease: 'outQuart',
     // Styles en ligne retirés à la fin : un transform resté sur l'élément

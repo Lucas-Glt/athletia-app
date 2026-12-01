@@ -2,7 +2,7 @@
   <span class="titre-athlete" :class="`taille-${taille}`" :title="`Niveau ${progression.niveau} · ${progression.titre}`">
     <span class="titre-pastille">
       <i class="ti" :class="progression.icone || 'ti-star'" aria-hidden="true"></i>
-      <span class="titre-niveau">Niv. {{ progression.niveau }}</span>
+      <span class="titre-niveau" :aria-label="`Niveau ${progression.niveau}`">{{ themeStore.carnet ? '' : 'Niv. ' }}{{ progression.niveau }}</span>
       <span class="titre-nom">{{ progression.titre }}</span>
     </span>
     <span
@@ -18,12 +18,17 @@
 // Le titre gagné par l'athlète (Asticot, Crevette… Légende) et son niveau,
 // tels qu'il les voit chez lui, en pastille « nuit néon » — la couleur des
 // moments de progression dans toute l'app.
+import { useThemeStore } from '../../stores/theme'
+
 export default {
   props: {
     // { niveau, titre, icone, serie_jours } (résumé du cercle)
     progression: { type: Object, required: true },
     taille: { type: String, default: 'sm' }, // 'sm' (listes) | 'md' (fiche)
     avecSerie: { type: Boolean, default: true }
+  },
+  setup() {
+    return { themeStore: useThemeStore() }
   }
 }
 </script>
@@ -55,4 +60,33 @@ export default {
 .taille-md .titre-pastille .ti { font-size: 16px; }
 .taille-md .titre-serie { font-size: var(--font-size-sm); }
 .taille-md .titre-serie .ti { font-size: 17px; }
+
+/* ===== Nouveau thème « carnet » (bêta, cf. stores/theme.js) ===== */
+/* Le niveau dans un petit tampon rouge, le titre en toutes lettres */
+[data-style='carnet'] .titre-pastille {
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: var(--color-text-body);
+  font-size: var(--font-size-xs);
+}
+[data-style='carnet'] .titre-pastille .ti { display: none; }
+[data-style='carnet'] .titre-niveau {
+  min-width: 20px;
+  padding: 0 3px;
+  border: 1.5px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+[data-style='carnet'] .titre-serie { font-family: var(--font-display); font-size: 13px; color: var(--color-accent); }
+[data-style='carnet'] .titre-serie .ti { color: inherit; }
+[data-style='carnet'] .taille-md .titre-pastille { padding: 0; font-size: var(--font-size-base); }
+[data-style='carnet'] .taille-md .titre-niveau { font-size: 16px; line-height: 20px; min-width: 26px; }
+[data-style='carnet'] .taille-md .titre-serie { font-size: var(--font-size-base); }
 </style>

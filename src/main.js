@@ -14,6 +14,15 @@ import '@tabler/icons-webfont/dist/tabler-icons.min.css'
 // service worker) plutôt que par Google Fonts, qui recevait l'adresse IP de
 // chaque visiteur.
 import '@fontsource-variable/inter/wght.css'
+// Nouveau thème (bêta) : Barlow, sa version condensée et l'écriture du prépa.
+// Sous-ensemble latin seulement : il couvre le français (œ, «  », €).
+import '@fontsource/barlow/latin-400.css'
+import '@fontsource/barlow/latin-500.css'
+import '@fontsource/barlow/latin-600.css'
+import '@fontsource/barlow/latin-700.css'
+import '@fontsource/barlow-condensed/latin-600.css'
+import '@fontsource/barlow-condensed/latin-700.css'
+import '@fontsource-variable/caveat/wght.css'
 import './assets/tokens.css'
 import './assets/base.css'
 

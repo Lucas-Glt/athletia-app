@@ -248,18 +248,30 @@
                 <div class="seance-card-main">
                   <div class="seance-card-titre-ligne">
                     <span class="seance-card-titre">{{ seance.nom }}</span>
-                    <span class="badge badge-today" v-if="estAujourdhuiSeance(seance)">Aujourd'hui</span>
-                    <!-- Commencée, pas encore validée : sa saisie l'attend -->
-                    <span v-if="enCoursParSeance[seance.id]" class="badge badge-en-cours">
-                      <i class="ti ti-player-play"></i> En cours · {{ enCoursParSeance[seance.id].faits }}/{{ enCoursParSeance[seance.id].total }}
-                    </span>
+                    <!-- Nouveau thème : le sommaire, des pointillés jusqu'au
+                         jour, celui d'aujourd'hui écrit à la main -->
+                    <template v-if="themeStore.carnet">
+                      <span class="seance-card-points" aria-hidden="true"></span>
+                      <span v-if="estAujourdhuiSeance(seance)" class="seance-card-jour aujourdhui">aujourd'hui</span>
+                      <span v-else-if="seance.jour" class="seance-card-jour">{{ seance.jour }}</span>
+                    </template>
+                    <template v-else>
+                      <span class="badge badge-today" v-if="estAujourdhuiSeance(seance)">Aujourd'hui</span>
+                      <!-- Commencée, pas encore validée : sa saisie l'attend -->
+                      <span v-if="enCoursParSeance[seance.id]" class="badge badge-en-cours">
+                        <i class="ti ti-player-play"></i> En cours · {{ enCoursParSeance[seance.id].faits }}/{{ enCoursParSeance[seance.id].total }}
+                      </span>
+                    </template>
                   </div>
                   <div class="seance-card-meta">
                     <span class="type-badge" :class="`type-badge-${seance.type_seance || 'musculation'}`">
                       {{ labelType(seance.type_seance) }}
                     </span>
-                    <span class="badge badge-purple" v-if="seance.jour">{{ seance.jour }}</span>
+                    <span class="badge badge-purple" v-if="seance.jour && !themeStore.carnet">{{ seance.jour }}</span>
                     <span class="seance-card-count">{{ seance.exercices?.length || 0 }} exercice{{ seance.exercices?.length > 1 ? 's' : '' }}</span>
+                    <span v-if="themeStore.carnet && enCoursParSeance[seance.id]" class="badge badge-en-cours">
+                      En cours · {{ enCoursParSeance[seance.id].faits }}/{{ enCoursParSeance[seance.id].total }}
+                    </span>
                   </div>
                 </div>
                 <i class="ti ti-chevron-right seance-card-chevron"></i>
@@ -1085,6 +1097,7 @@ import { useApi } from '../services/api'
 // utilisé uniquement pour cloisonner le brouillon de saisie par athlète
 // (téléphone partagé, changement de compte)
 import { useAuthStore } from '../stores/auth'
+import { useThemeStore } from '../stores/theme'
 import AppLayout from '../components/AppLayout.vue'
 import CourbeProgression from '../components/athlete/CourbeProgression.vue'
 import MesStats from '../components/athlete/MesStats.vue'
@@ -1302,6 +1315,8 @@ export default {
     }
     const api = useApi()
     const authStore = useAuthStore()
+    // Nouveau thème (bêta) : la liste des séances devient un sommaire
+    const themeStore = useThemeStore()
 
     // --- Séances en cours (brouillons locaux, un par séance) ---
     // { [seanceId]: { programmeId, seanceNom, sessionSaisieId, logs,
@@ -1375,7 +1390,8 @@ export default {
 
     const retirerBrouillon = (seanceId) => {
       if (!brouillons.value[seanceId]) return
-      const { [seanceId]: _retire, ...reste } = brouillons.value
+      const reste = { ...brouillons.value }
+      delete reste[seanceId]
       brouillons.value = reste
       ecrireBrouillons()
     }
@@ -3244,6 +3260,7 @@ export default {
       ouvrirSaisiePoids, fermerSaisiePoids, enregistrerPoids, supprimerPoids,
       popupRessenti, popupWellness, focusRessenti, focusWellness,
       repondreRessenti, repondreWellness, onFocusConsomme,
+      themeStore,
       brouillonPropose, sousTitreBrouillon, reprendreBrouillon, ecarterReprise, enCoursParSeance,
       planning, planningActif, creneaux, seancesFaites, modalPlanning, erreurPlanning,
       enregistrerPlanning, supprimerPlanning, fermerModalPlanning, ouvrirDepuisPlanning,
@@ -4504,4 +4521,283 @@ export default {
   }
   .poids-jour-case { aspect-ratio: auto; height: 56px; }
 }
+
+/* ===== Nouveau thème « carnet » (bêta, cf. stores/theme.js) ===== */
+/* --- Liste des programmes et en-tête --- */
+[data-style='carnet'] .screen-header h2 { font-size: 30px; line-height: 1.05; }
+[data-style='carnet'] .prog-chip { border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); }
+[data-style='carnet'] .prog-chip.active { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); font-weight: 700; }
+[data-style='carnet'] .prog-chip-pin { color: inherit; }
+[data-style='carnet'] .btn-epingle-prog { border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); }
+[data-style='carnet'] .btn-epingle-prog.active { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+
+/* --- Séances : le sommaire du carnet. Une ligne par séance entre deux
+   filets, le nom, des pointillés, le jour ; celle du jour annotée à la main --- */
+[data-style='carnet'] .seance-card {
+  padding: 14px 2px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--color-border-strong);
+  border-radius: 0;
+  box-shadow: none;
+  font-family: inherit;
+  color: inherit;
+  transition: background var(--transition-fast);
+}
+/* La première ligne sous un trait d'encre, les suivantes collées (la
+   colonne de l'écran les espace sinon de --spacing-md) */
+[data-style='carnet'] :not(.seance-card) + .seance-card { border-top: 2px solid var(--color-text); }
+[data-style='carnet'] .seance-card + .seance-card { margin-top: calc(-1 * var(--spacing-md)); }
+[data-style='carnet'] .seance-card:hover { background: var(--color-bg-hover); border-color: var(--color-border-strong); box-shadow: none; }
+[data-style='carnet'] .seance-card:active { transform: none; }
+[data-style='carnet'] .seance-card.est-aujourdhui { box-shadow: none; }
+[data-style='carnet'] .seance-card-icone { display: none; }
+[data-style='carnet'] .seance-card-main { gap: 4px; }
+[data-style='carnet'] .seance-card-titre-ligne { align-items: baseline; flex-wrap: nowrap; }
+[data-style='carnet'] .seance-card-titre { font-family: var(--font-display); font-size: 22px; font-weight: 700; line-height: 1.1; }
+[data-style='carnet'] .seance-card-points { flex: 1; min-width: 12px; border-bottom: 2px dotted var(--color-border-strong); transform: translateY(-4px); }
+[data-style='carnet'] .seance-card-jour { flex-shrink: 0; font-size: var(--font-size-sm); font-weight: 600; color: var(--color-text-secondary); }
+[data-style='carnet'] .seance-card-jour.aujourdhui { font-family: var(--font-plume); font-size: 21px; color: var(--color-accent); }
+[data-style='carnet'] .btn-creer-semaine { color: var(--color-text); border-color: var(--color-border-strong); }
+
+/* Note en marge : un filet à gauche, en italique, sans encadré */
+[data-style='carnet'] .info-note {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--color-text-secondary);
+  background: none;
+  border-left: 3px solid var(--color-border-strong);
+  border-radius: 0;
+  padding: 2px 0 2px var(--spacing-md);
+}
+[data-style='carnet'] .info-note .ti { display: none; }
+
+/* --- En-tête de séance et onglets (des intercalaires : le mot seul,
+   l'onglet ouvert souligné à l'encre) --- */
+[data-style='carnet'] .seance-topbar { border-bottom: none; }
+[data-style='carnet'] .seance-topbar-titre { font-family: var(--font-display); font-size: 24px; line-height: 1.1; }
+[data-style='carnet'] .seance-topbar-meta { align-items: center; }
+[data-style='carnet'] .seance-topbar-meta .badge-purple {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+[data-style='carnet'] .seance-topbar-meta .badge-purple::before { content: '·'; margin-right: 6px; }
+[data-style='carnet'] .seance-onglets { gap: var(--spacing-lg); padding: 0 var(--spacing-lg); border-bottom: 1px solid var(--color-border-strong); }
+[data-style='carnet'] .seance-onglets .prog-chip {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 2px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+[data-style='carnet'] .seance-onglets .prog-chip .ti { display: none; }
+[data-style='carnet'] .seance-onglets .prog-chip.active {
+  background: transparent;
+  color: var(--color-text);
+  font-weight: 700;
+  box-shadow: inset 0 -3px 0 var(--color-text);
+}
+
+/* --- Feuille de séance : un bloc par exercice (ou superset), net et
+   contrasté — feuille claire sur le papier, filet appuyé, ce qui est fait
+   passe au vert --- */
+[data-style='carnet'] .feuille { gap: 10px; }
+[data-style='carnet'] .seance-aide { margin-bottom: 2px; }
+[data-style='carnet'] .seance-aide > .ti { display: none; }
+[data-style='carnet'] .seance-aide span .ti { color: var(--color-text); }
+[data-style='carnet'] .exo-bloc {
+  padding: 6px 8px 6px 4px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1px 0 rgba(28, 26, 23, 0.08);
+}
+[data-style='carnet'] .exo-bloc.is-superset { border-color: var(--color-border-strong); border-left: 4px solid var(--color-text); }
+[data-style='carnet'] .exo-bloc.is-complete {
+  border-color: var(--color-valid-border-strong);
+  background: var(--color-valid-bg-soft);
+}
+[data-style='carnet'] .exo-bloc.is-superset.is-complete { border-left-color: var(--color-valid-text); }
+/* « Superset » : une étiquette d'encre en tête du bloc */
+[data-style='carnet'] .exo-bloc .type-groupe-badge {
+  margin: 4px 0 2px 8px;
+  padding: 1px 6px;
+  border-radius: 2px;
+  background: var(--color-text);
+  color: var(--color-bg);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+[data-style='carnet'] .exo-ligne + .exo-ligne { border-top: 1px dashed var(--color-border-strong); }
+/* La case : carrée, cochée en vert plein, bien visible */
+[data-style='carnet'] .exo-case-boite {
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--color-text-secondary);
+  border-radius: 3px;
+  background: var(--color-bg);
+  font-family: var(--font-display);
+  font-size: 11px;
+}
+[data-style='carnet'] .exo-case.est-partiel .exo-case-boite { border-color: var(--color-valid-text); background: var(--color-bg); }
+[data-style='carnet'] .exo-case.est-fait .exo-case-boite { border-color: var(--color-valid-text); background: var(--color-valid-text); color: var(--color-bg); }
+[data-style='carnet'] .exo-ligne-nom { font-family: var(--font-display); font-size: 20px; font-weight: 700; line-height: 1.15; }
+[data-style='carnet'] .exo-ligne-prescrit { font-size: 15px; color: var(--color-text-body); }
+[data-style='carnet'] .exo-bloc-repos { color: var(--color-text-secondary); }
+[data-style='carnet'] .optionnel-badge {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-weight: 600;
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: 0;
+}
+/* Le crayon : un vrai bouton carré, au trait */
+[data-style='carnet'] .btn-detailler {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-secondary);
+  color: var(--color-text);
+}
+[data-style='carnet'] .btn-detailler:hover { background: var(--color-bg-tertiary); }
+
+/* Barre de validation : papier, filet, jauge jaune */
+[data-style='carnet'] .valider-bar {
+  background: var(--color-bg);
+  border-top: 1px solid var(--color-border-strong);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+[data-style='carnet'] .valider-languette {
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--color-primary);
+  box-shadow: none;
+  font-family: var(--font-display);
+  font-size: var(--font-size-sm);
+}
+[data-style='carnet'] .valider-languette.est-complete { background: var(--color-valid-text); box-shadow: none; }
+[data-style='carnet'] .valider-progress-track { border-radius: 0; }
+[data-style='carnet'] .valider-progress-fill { border-radius: 0; background: var(--color-surligneur); }
+[data-style='carnet'] .valider-progress-fill.est-complete { box-shadow: none; }
+[data-style='carnet'] .valider-progress-label { font-family: var(--font-display); font-size: var(--font-size-sm); }
+
+/* --- Saisie détaillée : chaque série dans sa carte, champs encadrés,
+   proportions resserrées (numéro, prévu, champs, case) --- */
+[data-style='carnet'] .saisie-overlay { background: rgba(28, 26, 23, 0.5); }
+[data-style='carnet'] .saisie-sheet { border-top: 3px solid var(--color-text); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+[data-style='carnet'] .saisie-head { border-bottom: 1px solid var(--color-border-strong); }
+[data-style='carnet'] .saisie-nom { font-family: var(--font-display); font-size: var(--font-size-lg); line-height: 1.1; }
+[data-style='carnet'] .saisie-body { gap: 10px; background: var(--color-bg-app); }
+[data-style='carnet'] .saisie-mode-banner { border-radius: var(--radius-md); background: var(--color-bg); border: 1px solid var(--color-border-strong); color: var(--color-text); }
+[data-style='carnet'] .serie-card {
+  padding: 10px 10px 10px 12px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1px 0 rgba(28, 26, 23, 0.08);
+}
+[data-style='carnet'] .serie-card.done { background: var(--color-valid-bg-soft); border-color: var(--color-valid-border-strong); }
+[data-style='carnet'] .serie-label { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--color-text); line-height: 1; }
+[data-style='carnet'] .serie-card.done .serie-label { color: var(--color-valid-text); }
+[data-style='carnet'] .serie-repos { color: var(--color-text-secondary); }
+[data-style='carnet'] .serie-exo + .serie-exo { border-top: 1px dashed var(--color-border-strong); }
+[data-style='carnet'] .serie-prevu { font-family: var(--font-display); font-size: 17px; }
+[data-style='carnet'] .n1-tag { color: var(--color-text-secondary); }
+[data-style='carnet'] .log-input {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-text);
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+[data-style='carnet'] .log-input::placeholder { font-family: var(--font-sans); }
+[data-style='carnet'] .log-input:focus { border-color: var(--color-text); box-shadow: 0 0 0 1px var(--color-text); }
+[data-style='carnet'] .log-input-locked { background: var(--color-bg-secondary); border-color: var(--color-border); }
+[data-style='carnet'] .log-input-locked.done { background: var(--color-bg); color: var(--color-valid-text-strong); border-color: var(--color-valid-border-strong); }
+[data-style='carnet'] .log-input-diff { border-radius: var(--radius-sm); box-shadow: none; }
+[data-style='carnet'] .btn-serie { border-radius: var(--radius-md); border: 2px solid var(--color-border-strong); }
+[data-style='carnet'] .btn-serie.btn-done { border-color: var(--color-valid-text); }
+[data-style='carnet'] .exo-letter-mini { font-family: var(--font-display); font-size: var(--font-size-sm); padding: 0 6px; border-radius: 2px; }
+
+/* --- Historique d'une séance --- */
+[data-style='carnet'] .histo-pager {
+  padding: 0 5px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: none;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+[data-style='carnet'] .histo-roulette {
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--color-border-strong);
+  border-bottom: 1px solid var(--color-border-strong);
+  border-radius: 0;
+}
+[data-style='carnet'] .histo-date-active { border-radius: 0; background: transparent; color: var(--color-text); font-family: var(--font-display); font-size: 22px; }
+[data-style='carnet'] .histo-exo {
+  padding: var(--spacing-sm) 0 var(--spacing-md);
+  background: none;
+  border: none;
+  border-top: 2px solid var(--color-text);
+  border-radius: 0;
+}
+[data-style='carnet'] .histo-exo-nom { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
+[data-style='carnet'] .histo-serie { border-top: 1px dotted var(--color-border-strong); }
+[data-style='carnet'] .histo-serie-label { font-family: var(--font-display); font-size: var(--font-size-base); color: var(--color-text-secondary); }
+[data-style='carnet'] .histo-val { font-family: var(--font-display); font-size: var(--font-size-lg); }
+[data-style='carnet'] .histo-diff { font-family: var(--font-sans); font-size: 11px; padding: 0 4px; border-radius: var(--radius-sm); }
+/* La réaction du prépa, signée de sa main */
+[data-style='carnet'] .histo-reaction { padding: 0; border-radius: 0; background: none; font-size: var(--font-size-base); }
+[data-style='carnet'] .histo-reaction small {
+  font-family: var(--font-plume);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-accent);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* --- Perfs : des lignes sous des intertitres, pas des cartes --- */
+[data-style='carnet'] .performance-row {
+  padding: var(--spacing-sm) 2px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--color-border-strong);
+  border-radius: 0;
+}
+[data-style='carnet'] .section-title + .performance-row { border-top: 2px solid var(--color-text); }
+[data-style='carnet'] .performance-exo { font-family: var(--font-display); font-size: 20px; font-weight: 700; line-height: 1.1; color: var(--color-text); }
+[data-style='carnet'] .performance-val { font-family: var(--font-display); font-size: 28px; line-height: 1; color: var(--color-text); }
+[data-style='carnet'] .objectifs-perfs { gap: 0; }
+[data-style='carnet'] .objectifs-perfs .section-title { padding-bottom: 4px; border-bottom: 2px solid var(--color-text); }
+[data-style='carnet'] .objectif-perf {
+  padding: var(--spacing-md) 2px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--color-border-strong);
+  border-radius: 0;
+}
+[data-style='carnet'] .objectif-perf-tete { align-items: baseline; }
+[data-style='carnet'] .objectif-perf-nom { font-family: var(--font-display); font-size: 20px; line-height: 1.1; }
+[data-style='carnet'] .objectif-perf-jauge { height: 10px; border-radius: 0; }
+[data-style='carnet'] .objectif-perf-jauge span { border-radius: 0; background: var(--color-surligneur); }
+[data-style='carnet'] .objectif-perf.atteint .objectif-perf-jauge span { background: var(--color-valid-text); }
 </style>

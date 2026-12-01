@@ -63,4 +63,15 @@ export default {
 .ajout-libre-texte strong { font-size: var(--font-size-sm); color: var(--color-text); }
 .ajout-libre-texte span { font-size: var(--font-size-xs); color: var(--color-text-secondary); }
 .ajout-libre-chevron { color: var(--color-text-muted); }
+
+/* ===== Nouveau thème « carnet » (bêta, cf. stores/theme.js) ===== */
+[data-style='carnet'] .ajout-libre-icone {
+  border: 1.5px solid var(--color-text);
+  color: var(--color-text);
+  background: transparent;
+}
+[data-style='carnet'] .ajout-libre-texte strong {
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+}
 </style>

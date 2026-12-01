@@ -430,4 +430,99 @@ export default {
 @media (prefers-reduced-motion: reduce) {
   .squelette, .tourne, .seance-detail { animation: none; }
 }
+
+/* ===== Nouveau thème « carnet » (bêta, cf. stores/theme.js) ===== */
+/* Un jour = un intertitre sous un trait d'encre ; une séance = une carte
+   nette ; ses chiffres en une ligne de petits points de couleur */
+[data-style='carnet'] .liste-seances { gap: var(--spacing-xl); }
+[data-style='carnet'] .jour { gap: var(--spacing-sm); }
+[data-style='carnet'] .jour-titre {
+  padding: 0 2px 4px;
+  border-bottom: 2px solid var(--color-text);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+}
+[data-style='carnet'] .seance {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1px 0 rgba(28, 26, 23, 0.08);
+}
+[data-style='carnet'] .seance:hover { border-color: var(--color-text-muted); }
+[data-style='carnet'] .seance.ouverte { border-color: var(--color-text); box-shadow: 0 0 0 1px var(--color-text); }
+[data-style='carnet'] .seance.nouvelle { box-shadow: inset 4px 0 0 var(--color-accent), 0 1px 0 rgba(28, 26, 23, 0.08); }
+[data-style='carnet'] .seance.nouvelle.ouverte { box-shadow: inset 4px 0 0 var(--color-accent), 0 0 0 1px var(--color-text); }
+[data-style='carnet'] .seance-ligne { row-gap: 8px; }
+[data-style='carnet'] .seance-ligne:focus-visible { box-shadow: inset 0 0 0 2px var(--color-text); }
+[data-style='carnet'] .avatar {
+  background: var(--color-bg);
+  border: 1.5px solid var(--color-text);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--font-size-base);
+}
+[data-style='carnet'] .type-mini { border-color: var(--color-bg); }
+[data-style='carnet'] .athlete-nom,
+[data-style='carnet'] .seance-nom { font-family: var(--font-display); font-size: 20px; font-weight: 700; line-height: 1.1; }
+[data-style='carnet'] .ligne-secondaire { font-size: 13px; }
+[data-style='carnet'] .hors-programme { color: var(--color-text); }
+/* « Nouveau » : une petite étiquette rouge au trait */
+[data-style='carnet'] .pastille-nouvelle {
+  padding: 0 5px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-accent);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+/* Les chiffres : un point de couleur devant chacun, plus d'icônes ni de
+   pastilles pleines */
+[data-style='carnet'] .seance-badges { gap: 4px 16px; align-items: center; }
+[data-style='carnet'] .badge-taux,
+[data-style='carnet'] .badge-ressenti,
+[data-style='carnet'] .badge-record,
+[data-style='carnet'] .badge-mot,
+[data-style='carnet'] .badge-reactions {
+  --point: var(--color-text-muted);
+  gap: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-body);
+}
+[data-style='carnet'] .badge-taux::before,
+[data-style='carnet'] .badge-ressenti::before,
+[data-style='carnet'] .badge-record::before,
+[data-style='carnet'] .badge-mot::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--point);
+}
+[data-style='carnet'] .badge-taux .ti,
+[data-style='carnet'] .badge-ressenti .ti,
+[data-style='carnet'] .badge-record .ti,
+[data-style='carnet'] .badge-mot .ti { display: none; }
+[data-style='carnet'] .badge-taux.taux-done { --point: var(--color-valid-text); color: var(--color-text-body); }
+[data-style='carnet'] .badge-taux.taux-warn { --point: var(--color-warning-icon); color: var(--color-text-body); }
+[data-style='carnet'] .badge-taux.taux-skip { --point: var(--color-danger-text); color: var(--color-text-body); }
+[data-style='carnet'] .badge-ressenti { --point: var(--color-text); }
+[data-style='carnet'] .badge-ressenti.en-attente { color: var(--color-text-muted); font-weight: 500; font-style: italic; }
+[data-style='carnet'] .badge-ressenti.en-attente::before { background: transparent; border: 1.5px solid var(--color-text-muted); width: 7px; height: 7px; }
+[data-style='carnet'] .badge-record { --point: var(--color-warning-icon); color: var(--color-warning-text-strong); }
+[data-style='carnet'] .badge-mot { --point: var(--color-accent); color: var(--color-accent); }
+[data-style='carnet'] .badge-reactions { color: var(--color-accent); }
+[data-style='carnet'] .badge-reactions .ti { font-size: 15px; }
+[data-style='carnet'] .heure { font-family: var(--font-display); font-size: var(--font-size-base); color: var(--color-text-secondary); }
+[data-style='carnet'] .seance.ouverte .chevron { color: var(--color-text); }
+[data-style='carnet'] .seance-detail { border-top: 1px solid var(--color-border-strong); }
+[data-style='carnet'] .records-liste .ti { color: var(--color-warning-icon); }
+[data-style='carnet'] .vide { border-color: var(--color-border-strong); }
 </style>

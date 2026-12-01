@@ -1,8 +1,17 @@
 <template>
-  <div class="app">
-    <header class="app-header">
+  <div class="app" :class="{ 'avec-neige': themeStore.noel }">
+    <!-- Thème de Noël : la neige tombe en haut de l'écran, derrière le contenu -->
+    <div v-if="themeStore.noel" class="neige" aria-hidden="true"></div>
+    <header class="app-header" :class="{ 'avec-guirlande': themeStore.noel }">
       <div class="brand">
-        <img src="/logo.svg" alt="" class="brand-icon" width="38" height="38">
+        <span class="brand-logo">
+          <img :src="themeStore.carnet ? '/logo-carnet.svg' : '/logo.svg'" alt="" class="brand-icon" width="38" height="38">
+          <svg v-if="themeStore.noel" class="bonnet" viewBox="0 0 40 34" aria-hidden="true">
+            <path d="M7 24C9 14 16 6 31 6C27 11 28 17 31 24Z" fill="#C0392B" />
+            <circle cx="32" cy="6" r="4.2" fill="#FFFFFF" stroke="#D9D2C4" stroke-width="0.8" />
+            <rect x="4" y="22" width="30" height="7.5" rx="3.75" fill="#FFFFFF" stroke="#D9D2C4" stroke-width="0.8" />
+          </svg>
+        </span>
         <div class="brand-text">
           <h1>Athletia</h1>
           <span>{{ roleLabel }}</span>
@@ -45,6 +54,7 @@
           </Transition>
         </div>
       </div>
+      <span v-if="themeStore.noel" class="guirlande" aria-hidden="true"></span>
     </header>
 
     <!-- Proposition d'installation : sous l'en-tête et non plus collée en
@@ -99,6 +109,7 @@
     <ProfilModal v-if="profilOuvert" @fermer="profilOuvert = false" @modifie="rafraichirUtilisateur" />
     <ConsentementModal v-if="accordRequis" @deconnexion="deconnexion" />
     <BienvenueModal v-else-if="bienvenueRequise" @ferme="bienvenueFermee = true" @profil="ouvrirProfil" />
+    <AnnonceTheme v-else-if="annonceThemeVisible" @fermee="fermerAnnonceTheme" />
 
     <!-- Modale changement de mot de passe -->
     <div v-if="modalePassword" class="modal-overlay" @click.self="fermerModalePassword">
@@ -147,10 +158,22 @@ import ProfilModal from './ProfilModal.vue'
 import ConsentementModal from './ConsentementModal.vue'
 import BienvenueModal from './BienvenueModal.vue'
 import VoileCodePrepa from './VoileCodePrepa.vue'
+import AnnonceTheme from './AnnonceTheme.vue'
 import { promptInstallation as installPrompt } from '../services/installationPwa'
 import { erreurMotDePasse } from '../utils/motDePasse'
 import { animate, set, spring } from 'animejs'
 import { mouvementReduit } from '../animations/mouvement'
+
+// Comptes (sur cet appareil) à qui le nouveau thème a déjà été annoncé
+const CLE_ANNONCE_THEME = 'athletia:annonce-theme-vue'
+const lireAnnoncesVues = () => {
+  try {
+    const vus = JSON.parse(localStorage.getItem(CLE_ANNONCE_THEME) || '[]')
+    return Array.isArray(vus) ? vus : []
+  } catch {
+    return []
+  }
+}
 
 // Proposition d'installation écartée : date jusqu'à laquelle ne plus la montrer.
 const CLE_INSTALLATION_IGNOREE = 'athletia:installation-ignoree'
@@ -163,7 +186,7 @@ const installationIgnoree = () => {
 }
 
 export default {
-  components: { ProfilModal, ConsentementModal, BienvenueModal, VoileCodePrepa },
+  components: { ProfilModal, ConsentementModal, BienvenueModal, VoileCodePrepa, AnnonceTheme },
   props: {
     title: { type: String, required: true }
   },
@@ -240,6 +263,24 @@ export default {
     const bienvenueRequise = computed(() => !bienvenueFermee.value && authStore.user?.bienvenue_vue_le === null)
     onMounted(rafraichirUtilisateur)
     const voileCodePrepa = computed(() => authStore.sansPrepa)
+
+    // Annonce du nouveau thème : une fois, après l'accord et la bienvenue, à
+    // qui ne l'a pas déjà choisi (et pas sous le voile du code prépa).
+    const annoncesVues = ref(lireAnnoncesVues())
+    const annonceThemeVisible = computed(() => {
+      const id = authStore.user?.id
+      return id != null && !themeStore.carnet && !voileCodePrepa.value && !annoncesVues.value.includes(id)
+    })
+    const fermerAnnonceTheme = () => {
+      const id = authStore.user?.id
+      if (id == null) return
+      annoncesVues.value = [...annoncesVues.value, id]
+      try {
+        localStorage.setItem(CLE_ANNONCE_THEME, JSON.stringify(annoncesVues.value))
+      } catch {
+        // stockage refusé : l'annonce reviendra à la prochaine ouverture
+      }
+    }
 
     // --- Indicateur de l'onglet actif (barre du bas, mobile) ---
     // Les onglets viennent du slot #nav de chaque dashboard : on suit leur
@@ -372,6 +413,7 @@ export default {
     return {
       authStore, themeStore, roleLabel, initiales, urlApi, barreBas, indicateur,
       profilOuvert, ouvrirProfil, rafraichirUtilisateur, accordRequis, bienvenueFermee, bienvenueRequise, voileCodePrepa,
+      annonceThemeVisible, fermerAnnonceTheme,
       menuOuvert, toggleMenu, avatarRef, deconnexion,
       modalePassword, ouvrirModalePassword, fermerModalePassword,
       form, changerPassword, loadingPassword, passwordError, passwordSuccess,
@@ -409,6 +451,7 @@ export default {
 }
 
 .brand { display: flex; align-items: center; gap: var(--spacing-md); flex-shrink: 0; }
+.brand-logo { position: relative; display: block; flex-shrink: 0; }
 .brand-icon {
   display: block; width: 38px; height: 38px; flex-shrink: 0;
   border-radius: var(--radius-md); /* ≈ arrondi de la tuile du logo */
@@ -623,5 +666,76 @@ export default {
   /* Le contenu ne doit jamais passer sous la barre */
   .main-content { padding-bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom)); }
 
+}
+
+/* --- Thème de Noël (les deux styles) --- */
+/* Contexte d'empilement : la neige (z-index -1) passe au-dessus du fond et
+   sous tout le reste, fenêtres comprises. Elle tombe en haut de l'écran et
+   s'efface avant le contenu : un décor, jamais un voile sur les chiffres. */
+.app.avec-neige { position: relative; isolation: isolate; }
+.app > .neige {
+  z-index: -1;
+  -webkit-mask-image: linear-gradient(#000 0, #000 70px, transparent 240px);
+  mask-image: linear-gradient(#000 0, #000 70px, transparent 240px);
+}
+.app-header.avec-guirlande { position: relative; }
+/* Bonnet posé de travers sur le A */
+.bonnet { position: absolute; width: 30px; top: -15px; right: -13px; transform: rotate(16deg); pointer-events: none; }
+@media (max-width: 768px) {
+  .bonnet { width: 26px; top: -13px; right: -11px; }
+}
+
+/* ===== Nouveau thème « carnet » (bêta, cf. stores/theme.js) ===== */
+/* L'en-tête : une bande de papier, un filet dessous, pas de verre dépoli */
+[data-style='carnet'] .app-header {
+  border-bottom: 1px solid var(--color-border-strong);
+  background: var(--color-bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+[data-style='carnet'] .brand-icon { border-radius: 18%; box-shadow: none; }
+/* Le nom en condensée capitale, comme sur un maillot */
+[data-style='carnet'] .brand-text h1 {
+  font-family: var(--font-display);
+  font-size: 22px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+[data-style='carnet'] .avatar {
+  background: var(--color-bg-tertiary);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--font-size-base);
+  border: 1.5px solid var(--color-text);
+}
+[data-style='carnet'] .avatar:hover { background: var(--color-bg-secondary); box-shadow: none; }
+[data-style='carnet'] .bottom-nav {
+  background: var(--color-bg);
+  border-top: 1px solid var(--color-border-strong);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+@media (max-width: 768px) {
+  [data-style='carnet'] .brand-text h1 { font-size: 20px; }
+  [data-style='carnet'] .brand-icon { border-radius: 18%; }
+  [data-style='carnet'] .bottom-nav :deep(.nav-item) {
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  [data-style='carnet'] .bottom-nav :deep(.nav-item.active) { box-shadow: none; color: var(--color-text); }
+  /* Un trait d'encre au-dessus de l'onglet actif, comme un intercalaire */
+  [data-style='carnet'] .nav-indicateur { background: transparent; }
+  [data-style='carnet'] .nav-indicateur::before {
+    top: -1px;
+    left: 22%;
+    right: 22%;
+    background: var(--color-text);
+    border-radius: 0;
+    box-shadow: none;
+  }
 }
 </style>

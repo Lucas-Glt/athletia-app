@@ -99,4 +99,15 @@ export default {
 .mot-form textarea:focus { outline: none; border-color: var(--color-primary); box-shadow: var(--shadow-focus); }
 .mot-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--spacing-sm); flex-wrap: wrap; }
 .mot-compteur { flex: 1; min-width: 160px; font-size: var(--font-size-xs); color: var(--color-text-muted); }
+
+/* ===== Nouveau thème « carnet » (bêta, cf. stores/theme.js) ===== */
+/* Le mot du prépa, de sa main, en rouge */
+[data-style='carnet'] .mot-actuel {
+  font-family: var(--font-plume);
+  font-size: 22px;
+  line-height: 1.2;
+  color: var(--color-accent);
+}
+[data-style='carnet'] .mot-actuel .ti { margin-top: 4px; font-size: var(--font-size-base); color: var(--color-accent); }
+[data-style='carnet'] .mot-label .ti { color: var(--color-accent); }
 </style>

@@ -337,3 +337,197 @@
   border-radius: inherit;
   display: block;
 }
+
+/* ===========================
+   NOUVEAU THÈME « CARNET » (bêta) — primitives
+   Ne s'applique qu'avec data-style="carnet" (cf. stores/theme.js).
+   =========================== */
+
+/* Titres : la condensée des dossards, en encre */
+[data-style='carnet'] h1,
+[data-style='carnet'] h2,
+[data-style='carnet'] h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+/* Focus clavier : un trait d'encre, pas un halo */
+[data-style='carnet'] :focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+/* Boutons : au trait ; le principal, un aplat d'encre */
+[data-style='carnet'] .btn {
+  border: 1px solid var(--color-border-strong);
+  font-weight: 600;
+}
+[data-style='carnet'] .btn-primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  box-shadow: none;
+}
+[data-style='carnet'] .btn-primary:hover:not(:disabled) {
+  background: var(--gradient-primary-hover);
+  box-shadow: none;
+}
+[data-style='carnet'] .btn-danger { background: transparent; }
+[data-style='carnet'] .btn-danger:hover:not(:disabled) { background: var(--color-danger-bg-soft); }
+[data-style='carnet'] .btn-secondary {
+  background: var(--color-bg-secondary);
+  border-color: var(--color-border-strong);
+}
+
+/* Étiquettes : rectangulaires, au trait */
+[data-style='carnet'] .badge {
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+}
+[data-style='carnet'] .badge-purple {
+  background: transparent;
+  color: var(--color-text-secondary);
+  border-color: var(--color-border-strong);
+}
+[data-style='carnet'] .badge-gray {
+  background: transparent;
+  border: 1px solid var(--color-border-strong);
+}
+[data-style='carnet'] .badge-en-cours { border-color: var(--color-warning-border); font-weight: 700; }
+
+/* Type de séance : un petit carré de l'encre du type devant le mot */
+[data-style='carnet'] .type-badge {
+  --type-couleur: var(--color-text-muted);
+  gap: 6px;
+  padding: 0;
+  border-radius: 0;
+}
+[data-style='carnet'] [class*='type-badge-'] { background: transparent; color: var(--color-text-secondary); }
+[data-style='carnet'] .type-badge::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  background: var(--type-couleur);
+}
+[data-style='carnet'] .type-badge-musculation,
+[data-style='carnet'] .type-icone-musculation { --type-couleur: var(--color-type-musculation-text); }
+[data-style='carnet'] .type-badge-natation,
+[data-style='carnet'] .type-icone-natation { --type-couleur: var(--color-type-natation-text); }
+[data-style='carnet'] .type-badge-athletisme,
+[data-style='carnet'] .type-icone-athletisme { --type-couleur: var(--color-type-athletisme-text); }
+[data-style='carnet'] .type-badge-pliometrie,
+[data-style='carnet'] .type-icone-pliometrie { --type-couleur: var(--color-type-pliometrie-text); }
+[data-style='carnet'] .type-badge-match,
+[data-style='carnet'] .type-icone-match { --type-couleur: var(--color-type-match-text); }
+[data-style='carnet'] .type-badge-autre,
+[data-style='carnet'] .type-icone-autre { --type-couleur: var(--color-type-autre-text); }
+/* Icône d'un type : au trait, dans l'encre du type */
+[data-style='carnet'] .type-icone {
+  --type-couleur: var(--color-text-secondary);
+  border: 1.5px solid var(--type-couleur);
+}
+[data-style='carnet'] .type-icone-programme { --type-couleur: var(--color-text); }
+[data-style='carnet'] .type-icone,
+[data-style='carnet'] [class*='type-icone-'] { background: transparent; color: var(--type-couleur); }
+
+/* Champs */
+[data-style='carnet'] .field label { font-weight: 600; }
+[data-style='carnet'] .field input,
+[data-style='carnet'] .field select { border: 1px solid var(--color-border-strong); }
+
+/* Fenêtres */
+[data-style='carnet'] .modal-overlay { background: rgba(28, 26, 23, 0.45); }
+[data-style='carnet'] .modal { border: 1px solid var(--color-border-strong); }
+[data-style='carnet'] .modal-header h3 { font-size: var(--font-size-xl); font-weight: 700; }
+
+/* Onglet actif : l'encre et un trait dessous, comme un intercalaire */
+[data-style='carnet'] .nav-item:hover { background: var(--color-bg-hover); }
+[data-style='carnet'] .nav-item.active {
+  background: transparent;
+  color: var(--color-text);
+  font-weight: 700;
+  box-shadow: inset 0 -2px 0 var(--color-text);
+  border-radius: 0;
+}
+
+/* Titre de rubrique : un intertitre en condensée, plus de petites capitales */
+[data-style='carnet'] .section-title {
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  color: var(--color-text);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* L'écriture du prépa : ses mots, jamais l'interface */
+[data-style='carnet'] .plume {
+  font-family: var(--font-plume);
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+/* ===========================
+   THÈME DE NOËL (option de « Mon profil », pour les deux styles)
+   Neige et guirlande, posées par AppLayout et l'écran de connexion. Décor
+   seulement : jamais cliquable, jamais au-dessus du contenu, figé si l'on
+   a demandé moins d'animations.
+   =========================== */
+.neige {
+  --flocon: rgba(120, 146, 172, 0.45);
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background-image:
+    radial-gradient(circle at 18% 22%, var(--flocon) 0 1.6px, transparent 2.2px),
+    radial-gradient(circle at 63% 71%, var(--flocon) 0 2.2px, transparent 2.8px),
+    radial-gradient(circle at 37% 54%, var(--flocon) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 81% 12%, var(--flocon) 0 2.8px, transparent 3.4px),
+    radial-gradient(circle at 9% 83%, var(--flocon) 0 1.8px, transparent 2.4px),
+    radial-gradient(circle at 52% 36%, var(--flocon) 0 1.4px, transparent 2px);
+  background-size: 97px 97px, 151px 151px, 113px 113px, 233px 233px, 173px 173px, 131px 131px;
+  animation: neige-tombe 26s linear infinite;
+}
+[data-theme='dark'] .neige { --flocon: rgba(255, 255, 255, 0.55); }
+/* Chaque couche descend d'un multiple de sa tuile : la boucle ne saute pas */
+@keyframes neige-tombe {
+  from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; }
+  to { background-position: 97px 485px, -151px 604px, 0 565px, 233px 466px, -173px 692px, 131px 524px; }
+}
+
+.guirlande {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -11px;
+  height: 14px;
+  pointer-events: none;
+  z-index: 1;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='14'%3E%3Cpath d='M0 2 Q30 11 60 2 T120 2' fill='none' stroke='%23476650' stroke-width='1.2'/%3E%3C/svg%3E") repeat-x;
+}
+.guirlande::before,
+.guirlande::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat-x;
+  animation: guirlande-scintille 2.6s ease-in-out infinite alternate;
+}
+.guirlande::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='14'%3E%3Cellipse cx='15' cy='9' rx='2.6' ry='3.4' fill='%23C0392B'/%3E%3Cellipse cx='75' cy='9' rx='2.6' ry='3.4' fill='%23D9A931'/%3E%3C/svg%3E");
+}
+.guirlande::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='14'%3E%3Cellipse cx='45' cy='9' rx='2.6' ry='3.4' fill='%231F6B45'/%3E%3Cellipse cx='105' cy='9' rx='2.6' ry='3.4' fill='%233E7CB1'/%3E%3C/svg%3E");
+  animation-delay: -1.3s;
+}
+@keyframes guirlande-scintille {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .neige, .guirlande::before, .guirlande::after { animation: none; }
+}

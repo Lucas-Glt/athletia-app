@@ -4,7 +4,7 @@
    =========================== */
 
 * {
-  font-family: 'Inter Variable', system-ui, sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -135,6 +135,9 @@ input, select, textarea, button {
      6 tailles au lieu de 11. Base 16px : lisible sous néons,
      et empêche le zoom automatique iOS au focus des inputs. */
   --font-sans: 'Inter Variable', system-ui, -apple-system, sans-serif;
+  /* Polices propres au nouveau thème (cf. plus bas) : ici, la même */
+  --font-display: var(--font-sans);
+  --font-plume: var(--font-sans);
   --font-size-xs: 12px;   /* badges, méta */
   --font-size-sm: 14px;   /* labels, texte secondaire */
   --font-size-base: 16px; /* corps, inputs */
@@ -314,4 +317,337 @@ input, select, textarea, button {
   --color-macro-proteines: #3987e5;
   --color-macro-glucides: #d95926;
   --color-macro-lipides: #199e70;
+}
+
+/* ===========================
+   NOUVEAU THÈME « CARNET » (bêta, choisi dans « Mon profil »)
+   Le carnet d'entraînement : papier, encre, filets. Le rouge est celui du
+   prépa, le jaune celui des jauges. En sombre, l'ardoise de la salle et la
+   craie. Tout ce qui suit ne s'applique qu'avec data-style="carnet" (posé
+   par stores/theme.js et index.html) : le style de toujours reste intact.
+   =========================== */
+
+[data-style='carnet'] {
+  /* --- Couleurs principales ---
+     L'encre : boutons pleins, onglet actif, cases cochées. Pas de violet ni
+     de dégradé, la marque tient au papier, à l'encre et aux deux couleurs
+     d'annotation ci-dessous. */
+  --color-primary: #1C1A17;
+  --color-primary-dark: #1C1A17;
+  --color-primary-light: #E8E2D6;
+  --color-primary-lighter: #D3CBBB;
+  --color-primary-text: #1C1A17;
+  /* texte posé SUR un fond --color-primary (boutons pleins) */
+  --color-on-primary: #FBF9F4;
+
+  /* --- Annotations --- */
+  /* Rouge du prépa : ses mots, ce qui est nouveau, la séance du jour */
+  --color-accent: #B83A28;
+  /* Jaune des jauges (XP, objectifs) — jamais sous du texte */
+  --color-surligneur: #F3DD5A;
+  --color-surligneur-texte: #1C1A17;
+  /* Tuile du logo (rouge piste) */
+  --color-marque: #C2412D;
+  --color-on-marque: #F6F1E7;
+
+  /* --- Couleurs de surface : la page est le papier, les feuilles posées
+         dessus un papier plus clair --- */
+  --color-bg: #FBF9F4;
+  --color-bg-app: #F2EEE5;
+  --color-bg-secondary: #EEE9DF;
+  --color-bg-tertiary: #E6E0D4;
+
+  /* --- Bordures : des filets de crayon --- */
+  --color-border: #DDD5C6;
+  --color-border-strong: #BCB2A1;
+
+  /* --- Survol de surface --- */
+  --color-bg-hover: #F6F2EA;
+
+  /* --- Texte --- */
+  --color-text: #1C1A17;
+  --color-text-body: #34302A;
+  --color-text-secondary: #5F584E;
+  --color-text-muted: #766E61;
+
+  /* --- Statuts --- */
+  --color-success-bg: #E2EAD8;
+  --color-success-text: #2E5E2A;
+  --color-danger-bg: #F6DDD6;
+  --color-danger-text: #A8321F;
+  --color-danger-bg-soft: #FBEDE8;
+  --color-danger-bg-hover: #F0CBBF;
+  --color-danger-border: #DFA190;
+  --color-warning-bg: #F6EBC0;
+  --color-warning-text: #6E5308;
+  --color-warning-bg-soft: #FBF5DD;
+  --color-warning-bg-hover: #F0DE95;
+  --color-warning-border: #E3CB6A;
+  --color-warning-text-strong: #7A5A00;
+  --color-warning-icon: #A87C0C;
+
+  /* --- Validation (séries/séances faites) : vert d'encre --- */
+  --color-valid-bg: #E1EBD9;
+  --color-valid-bg-soft: #EEF3E8;
+  --color-valid-bg-strong: #C9DBBB;
+  --color-valid-text: #3F7A3A;
+  --color-valid-text-strong: #2C5A28;
+  --color-valid-border: #A9C39A;
+  --color-valid-border-strong: #6E9B5E;
+
+  /* --- Superset / groupe : une accolade au crayon --- */
+  --color-superset-border: #BCB2A1;
+  --color-superset-bg: #F5F1E9;
+  --color-superset-text: #5F584E;
+
+  /* --- Avatars --- */
+  --color-avatar-prepa-bg: #E6E0D4;
+  --color-avatar-prepa-text: #34302A;
+  --color-avatar-athlete-bg: #DCE6D2;
+  --color-avatar-athlete-text: #2C5A28;
+
+  /* --- Types de séance : des encres d'imprimé sportif, posées en petit
+         carré devant le nom du type (cf. .type-badge) --- */
+  --color-type-musculation-border: #D9A497;
+  --color-type-musculation-bg: #F3E2DD;
+  --color-type-musculation-text: #9C3A2A;
+  --color-type-natation-border: #95BCD0;
+  --color-type-natation-bg: #DDE9EF;
+  --color-type-natation-text: #2A6787;
+  --color-type-athletisme-border: #DDAA80;
+  --color-type-athletisme-bg: #F4E4D6;
+  --color-type-athletisme-text: #A9541B;
+  --color-type-pliometrie-border: #CDB673;
+  --color-type-pliometrie-bg: #F1E9CF;
+  --color-type-pliometrie-text: #7F6413;
+  --color-type-match-border: #93B39C;
+  --color-type-match-bg: #DDE8DF;
+  --color-type-match-text: #2E5C3C;
+  --color-type-autre-border: #BDB4A5;
+  --color-type-autre-bg: #E9E4DA;
+  --color-type-autre-text: #625B50;
+
+  /* --- Graphiques par type de séance : une teinte par type, dans l'ordre
+         d'empilement (natation en bas → athlétisme en haut). Ordre validé
+         daltonisme sur la surface des cartes (scripts du skill dataviz) :
+         ne pas réordonner sans revalider. Distinct des badges de type, trop
+         sombres pour des aplats côte à côte. --- */
+  --color-chart-natation: #2a78d6;
+  --color-chart-pliometrie: #eb6834;
+  --color-chart-match: #1baf7a;
+  --color-chart-autre: #eda100;
+  --color-chart-musculation: #e87ba4;
+  --color-chart-athletisme: #008300;
+  --color-chart-grille: #DDD5C6;
+
+  /* --- Macronutriments (camembert de la diète) — ordre et teintes validés
+         pour les daltonismes ; jamais seuls : la légende porte les chiffres --- */
+  --color-macro-proteines: #2a78d6;
+  --color-macro-glucides: #eb6834;
+  --color-macro-lipides: #1baf7a;
+
+  /* --- Typographie ---
+     Barlow (lettres de la signalisation routière, sportive et ronde) pour
+     le texte, sa version condensée pour les titres et les chiffres — celle
+     des dossards et des tableaux d'affichage —, et l'écriture du prépa
+     (Caveat) pour ses mots seulement. Base 16px : lisible sous néons, et
+     empêche le zoom automatique iOS au focus des inputs. */
+  --font-sans: 'Barlow', system-ui, -apple-system, sans-serif;
+  --font-display: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
+  --font-plume: 'Caveat Variable', 'Caveat', 'Segoe Print', cursive;
+  --font-size-xs: 12px;   /* badges, méta */
+  --font-size-sm: 14px;   /* labels, texte secondaire */
+  --font-size-base: 16px; /* corps, inputs */
+  --font-size-lg: 18px;   /* titres de section */
+  --font-size-xl: 22px;   /* titres d'écran */
+  --font-size-2xl: 28px;  /* valeurs prescrites en séance */
+
+  /* --- Espacements --- */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 16px;
+  --spacing-xl: 20px;
+  --spacing-2xl: 24px;
+  --spacing-3xl: 32px;
+
+  /* --- Bordures arrondies : des coins de feuille, presque droits ---
+     Plus de pilules : tout ce qui était arrondi en gélule (filtres, puces,
+     jauges) devient une étiquette aux coins à peine cassés. Ce qui doit
+     rester rond (avatars, interrupteur) le dit avec 50 % ou 999px. */
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-full: 3px;
+
+  /* --- Ombres : le papier ne flotte pas. Des filets plutôt que des
+         ombres, sauf pour ce qui passe vraiment au-dessus (menus, fenêtres). --- */
+  --shadow-sm: 0 1px 0 rgba(28, 26, 23, 0.05);
+  --shadow-md: 0 2px 6px rgba(28, 26, 23, 0.08);
+  --shadow-header: none;
+  --shadow-dropdown: 0 10px 24px -8px rgba(28, 26, 23, 0.25);
+  --shadow-modal: 0 18px 48px -12px rgba(28, 26, 23, 0.35);
+  --shadow-drawer: 4px 0 18px rgba(28, 26, 23, 0.15);
+  --shadow-banner: 0 -8px 20px -10px rgba(28, 26, 23, 0.22);
+  --shadow-card: 0 1px 0 rgba(28, 26, 23, 0.04);
+  --shadow-card-hover: 0 1px 0 rgba(28, 26, 23, 0.08);
+  --shadow-focus: 0 0 0 1px var(--color-text);
+
+  /* --- Aplats (les anciens dégradés de la marque) --- */
+  --gradient-primary: linear-gradient(var(--color-primary), var(--color-primary));
+  --gradient-primary-hover: linear-gradient(#3A362F, #3A362F);
+
+  /* --- Progression : le trait de surligneur, sans lueur --- */
+  --gradient-neon: linear-gradient(var(--color-surligneur), var(--color-surligneur));
+  --glow-neon: none;
+
+  /* --- Mouvement ---
+     Une seule courbe, deux durées : évite les transitions "molles" ou
+     "sèches" qui ne se ressemblent pas d'un composant à l'autre. */
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 0.15s var(--ease-standard);
+  --transition-base: 0.25s var(--ease-standard);
+
+  /* --- Cibles tactiles (WCAG 2.5.5 / doigts moites) --- */
+  --tap-min: 44px;   /* minimum absolu pour tout élément interactif */
+  --input-h: 48px;   /* hauteur des champs de saisie en séance */
+
+  /* --- Dimensions layout --- */
+  --header-height-desktop: 60px;
+  --header-height-mobile: 52px;
+  --bottom-nav-h: 60px;
+
+  /* --- Avatars --- */
+  --avatar-xs: 20px;
+  --avatar-md: 32px;
+  --avatar-lg: 36px;
+}
+
+[data-style='carnet'][data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-primary: #EFEBE1;
+  --color-primary-dark: #EFEBE1;
+  --color-primary-light: #2F3731;
+  --color-primary-lighter: #48534A;
+  --color-primary-text: #EFEBE1;
+  --color-on-primary: #191D1A;
+
+  --gradient-primary: linear-gradient(var(--color-primary), var(--color-primary));
+  --gradient-primary-hover: linear-gradient(#FFFFFF, #FFFFFF);
+  --shadow-focus: 0 0 0 1px var(--color-text);
+
+  --color-accent: #E8806B;
+  --color-surligneur: #E6D374;
+  --color-surligneur-texte: #191D1A;
+  --color-marque: #D0533D;
+
+  --color-bg: #212622;
+  --color-bg-app: #191D1A;
+  --color-bg-secondary: #272D28;
+  --color-bg-tertiary: #2E352F;
+
+  --color-border: #384139;
+  --color-border-strong: #4C574E;
+
+  --color-bg-hover: #252B26;
+
+  --color-text: #EFEBE1;
+  --color-text-body: #DCD7CB;
+  --color-text-secondary: #AFA99C;
+  --color-text-muted: #8F897D;
+
+  --shadow-sm: none;
+  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --shadow-card: none;
+  --shadow-card-hover: none;
+  --shadow-dropdown: 0 12px 28px -6px rgba(0, 0, 0, 0.6);
+  --shadow-modal: 0 24px 64px -12px rgba(0, 0, 0, 0.7);
+  --shadow-banner: 0 -8px 20px -10px rgba(0, 0, 0, 0.6);
+
+  --color-success-bg: #24372A;
+  --color-success-text: #A9D39C;
+  --color-danger-bg: #46251F;
+  --color-danger-text: #F0A08E;
+  --color-danger-bg-soft: #2D201C;
+  --color-danger-bg-hover: #5A2E25;
+  --color-danger-border: #8F4A3C;
+
+  --color-warning-bg: #3B3420;
+  --color-warning-text: #EBD88A;
+  --color-warning-bg-soft: #2B2819;
+  --color-warning-bg-hover: #57491F;
+  --color-warning-border: #7F6B2C;
+  --color-warning-text-strong: #EED77A;
+  --color-warning-icon: #E2C35A;
+
+  --color-valid-bg: #253B2A;
+  --color-valid-bg-soft: #1F2C22;
+  --color-valid-bg-strong: #2F4B35;
+  --color-valid-text: #8FCB86;
+  --color-valid-text-strong: #B2DDA9;
+  --color-valid-border: #4E7A50;
+  --color-valid-border-strong: #6E9F6B;
+
+  --color-superset-border: #4C574E;
+  --color-superset-bg: #252B26;
+  --color-superset-text: #C9C3B6;
+
+  --color-avatar-prepa-bg: #2E352F;
+  --color-avatar-prepa-text: #DCD7CB;
+  --color-avatar-athlete-bg: #253B2A;
+  --color-avatar-athlete-text: #B2DDA9;
+
+  --color-type-musculation-border: #8C4A3D;
+  --color-type-musculation-bg: #3A231E;
+  --color-type-musculation-text: #EFA08F;
+  --color-type-natation-border: #3F6A80;
+  --color-type-natation-bg: #1E2F38;
+  --color-type-natation-text: #9CC7DD;
+  --color-type-athletisme-border: #8C5D35;
+  --color-type-athletisme-bg: #3A2A1D;
+  --color-type-athletisme-text: #EDB287;
+  --color-type-pliometrie-border: #7E6C33;
+  --color-type-pliometrie-bg: #353020;
+  --color-type-pliometrie-text: #E2CB82;
+  --color-type-match-border: #4D7A58;
+  --color-type-match-bg: #22322A;
+  --color-type-match-text: #A7CFAE;
+  --color-type-autre-border: #5E625C;
+  --color-type-autre-bg: #2E312D;
+  --color-type-autre-text: #C9C3B6;
+
+  --color-chart-natation: #3987e5;
+  --color-chart-pliometrie: #d95926;
+  --color-chart-match: #199e70;
+  --color-chart-autre: #c98500;
+  --color-chart-musculation: #d55181;
+  --color-chart-athletisme: #0ca30c;
+  --color-chart-grille: #384139;
+
+  --color-macro-proteines: #3987e5;
+  --color-macro-glucides: #d95926;
+  --color-macro-lipides: #199e70;
+}
+
+/* Thème de Noël sur le nouveau thème : le rouge du prépa vire au rouge de
+   Noël, les jauges à l'or, le vert de validation au vert sapin. Les décors
+   (guirlande, neige, bonnet) vivent dans base.css et AppLayout, pour les
+   deux styles. */
+[data-style='carnet'][data-saison='noel'] {
+  --color-accent: #B3261E;
+  --color-surligneur: #E9C46A;
+  --color-marque: #B3261E;
+  --color-valid-text: #1F6B45;
+  --color-valid-text-strong: #18563A;
+  --color-valid-border-strong: #3F8A5E;
+}
+
+[data-style='carnet'][data-theme='dark'][data-saison='noel'] {
+  --color-accent: #EF7B6C;
+  --color-surligneur: #E9C46A;
+  --color-marque: #C9382B;
+  --color-valid-text: #8FD3A6;
+  --color-valid-text-strong: #B4E3C3;
 }

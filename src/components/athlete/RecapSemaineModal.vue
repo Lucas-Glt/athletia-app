@@ -11,7 +11,7 @@
     tabindex="-1"
     @keydown="clavier"
   >
-    <FondNeon class="story-fond" :intensite="0.6" :vitesse="1.4" />
+    <FondNeon v-if="!themeStore.carnet" class="story-fond" :intensite="0.6" :vitesse="1.4" />
 
     <div class="story-haut">
       <div class="story-barres" aria-hidden="true">
@@ -155,6 +155,7 @@ import { formatHeures } from '../../data/sommeil'
 import { mouvementReduit } from '../../animations/mouvement'
 import FondNeon from '../FondNeon.vue'
 import LogoAnime from '../LogoAnime.vue'
+import { useThemeStore } from '../../stores/theme'
 
 const DIAPOS = ['intro', 'seances', 'xp', 'regularite', 'suivi', 'fin']
 const INITIALES_JOURS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
@@ -167,6 +168,7 @@ export default {
   components: { FondNeon, LogoAnime },
   emits: ['fermer'],
   setup(props, { emit }) {
+    const themeStore = useThemeStore()
     const api = useApi()
     const racine = ref(null)
     const recap = ref(null)
@@ -275,6 +277,7 @@ export default {
     const fr = (n) => Number(n).toLocaleString('fr-FR')
 
     return {
+      themeStore,
       racine, recap, erreur, diapos, diapo, index, sens, tour, pause, defile, dernier,
       aller, suivante, appui, relache, annulerAppui, clavier,
       motDeLaSemaine, motRegularite, INITIALES_JOURS,
@@ -501,5 +504,154 @@ export default {
   .lettre, .jour.actif { animation: none; }
   .diapo-1-enter-active, .diapo-1-leave-active,
   .diapo--1-enter-active, .diapo--1-leave-active { transition: none; }
+}
+
+/* ===== Nouveau thème « carnet » (bêta, cf. stores/theme.js) ===== */
+/* Le récap en tableau noir : ardoise, craie blanche, craie jaune, sans fond animé */
+[data-style='carnet'] .story {
+  color: #EFEBE1;
+  background: #1C211E;
+}
+[data-style='carnet'] .story-barre {
+  background: rgba(239, 235, 225, 0.22);
+}
+[data-style='carnet'] .story-barre-rempli {
+  background: #EFEBE1;
+}
+[data-style='carnet'] .story-fermer:hover {
+  background: rgba(239, 235, 225, 0.1);
+}
+[data-style='carnet'] .story-attente {
+  color: #C9C3B6;
+}
+[data-style='carnet'] .diapo-sur-titre {
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #E6D374;
+}
+[data-style='carnet'] .diapo-titre {
+  font-size: 56px;
+  text-transform: uppercase;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+[data-style='carnet'] .diapo-chiffre {
+  font-family: var(--font-display);
+  font-size: 120px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+[data-style='carnet'] .diapo-chiffre small {
+  font-size: 40px;
+  color: #A9A397;
+  letter-spacing: 0;
+}
+[data-style='carnet'] .diapo-neon {
+  color: #E6D374;
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  filter: none;
+}
+[data-style='carnet'] .diapo-texte {
+  color: #DCD7CB;
+}
+[data-style='carnet'] .diapo-doux {
+  color: #C9C3B6;
+}
+[data-style='carnet'] .diapo-pastille {
+  border-radius: var(--radius-sm);
+  border: 1.5px solid rgba(239, 235, 225, 0.5);
+  background: none;
+}
+[data-style='carnet'] .diapo-serie {
+  color: #E6D374;
+}
+[data-style='carnet'] .diapo-serie .ti {
+  color: #E8806B;
+}
+[data-style='carnet'] .diapo-liste li {
+  padding: 8px 2px;
+  border-bottom: 1px solid rgba(239, 235, 225, 0.18);
+  border-radius: 0;
+  background: none;
+}
+[data-style='carnet'] .diapo-liste-date {
+  color: #A9A397;
+}
+[data-style='carnet'] .diapo-liste .diapo-liste-plus {
+  border: none;
+  color: #A9A397;
+  background: none;
+}
+[data-style='carnet'] .jour {
+  font-family: var(--font-display);
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  border: 1.5px dashed rgba(239, 235, 225, 0.3);
+  color: #6F7A70;
+  background: none;
+}
+[data-style='carnet'] .jour.actif {
+  border: 2px solid #E6D374;
+  background: #E6D374;
+  color: #1C211E;
+  box-shadow: none;
+  animation-name: allume-craie;
+}
+[data-style='carnet'] .suivi-ligne {
+  padding: 10px 2px;
+  border-bottom: 1px solid rgba(239, 235, 225, 0.18);
+  color: #DCD7CB;
+  border-radius: 0;
+  background: none;
+}
+[data-style='carnet'] .suivi-ligne > .ti {
+  color: #E6D374;
+}
+[data-style='carnet'] .suivi-ligne strong,
+[data-style='carnet'] .suivi-diete {
+  color: #EFEBE1;
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+}
+[data-style='carnet'] .pastille-reussi {
+  background: #8FCB86;
+}
+[data-style='carnet'] .pastille-proche {
+  background: #E6D374;
+}
+[data-style='carnet'] .pastille-loin {
+  background: #E8806B;
+}
+[data-style='carnet'] .diapo-guillemet {
+  color: #E8806B;
+}
+[data-style='carnet'] .diapo-mot {
+  font-family: var(--font-plume);
+  font-size: 38px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0;
+}
+[data-style='carnet'] .diapo-actions .btn-primary {
+  background: #EFEBE1;
+  border-color: #EFEBE1;
+  color: #1C211E;
+}
+[data-style='carnet'] .diapo-revoir {
+  color: #DCD7CB;
+}
+[data-style='carnet'] .diapo-revoir:hover:not(:disabled) {
+  background: rgba(239, 235, 225, 0.1);
+  color: #EFEBE1;
+}
+@keyframes allume-craie {
+  0% { transform: scale(0.4); background: transparent; color: #6F7A70; }
+  60% { transform: scale(1.18); }
+  100% { transform: scale(1); }
 }
 </style>

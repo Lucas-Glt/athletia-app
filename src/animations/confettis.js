@@ -2,6 +2,15 @@ import { mouvementReduit } from './mouvement'
 
 // Violets de la marque, encre néon du logo, et trois teintes de fête
 const COULEURS = ['#7F77DD', '#9D97E8', '#C2BCFF', '#4FE3D6', '#4ade80', '#fbbf24', '#f87171']
+// Nouveau thème : des bouts de papier (encre, rouge du prépa, jaune, vert,
+// papier, bleu) ; thème de Noël : rouge, vert sapin, or et neige.
+const COULEURS_CARNET = ['#1C1A17', '#C2412D', '#F3DD5A', '#3F7A3A', '#E6E0D4', '#2A6787']
+const COULEURS_NOEL = ['#C0392B', '#1F6B45', '#D9A931', '#FFFFFF', '#3E7CB1']
+const couleursDuMoment = () => {
+  const racine = document.documentElement
+  if (racine.getAttribute('data-saison') === 'noel') return COULEURS_NOEL
+  return racine.getAttribute('data-style') === 'carnet' ? COULEURS_CARNET : COULEURS
+}
 // Au-dessus du passage de niveau (305) et du récap (260)
 const Z_CONFETTIS = 310
 // Le canvas plein écran tourne tant qu'il existe, même vide : il est détruit
@@ -27,7 +36,7 @@ async function tirer(options) {
     const { confetti } = await charger()
     conteneur = await confetti({
       zIndex: Z_CONFETTIS,
-      colors: COULEURS,
+      colors: couleursDuMoment(),
       disableForReducedMotion: true,
       ...options
     })

@@ -390,4 +390,45 @@ export default {
   .entete-serie { visibility: hidden; }
   .realise { font-size: var(--font-size-sm); }
 }
+
+/* ===== Nouveau thème « carnet » (bêta, cf. stores/theme.js) ===== */
+/* Un exercice par rubrique, le superset tenu par une accolade d'encre ;
+   records, objectifs et bilan restent des étiquettes teintées */
+[data-style='carnet'] .exo-groupe + .exo-groupe { padding-top: var(--spacing-md); border-top: 1px solid var(--color-border-strong); }
+[data-style='carnet'] .exo-groupe.is-superset {
+  padding: 0 0 0 var(--spacing-md);
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: inset 3px 0 0 var(--color-text);
+}
+[data-style='carnet'] .exo-groupe.is-superset .exo-bloc + .exo-bloc { border-top: 1px dashed var(--color-border-strong); }
+[data-style='carnet'] .superset-banner { font-family: var(--font-display); font-size: var(--font-size-sm); font-weight: 700; color: var(--color-text-secondary); }
+[data-style='carnet'] .exo-repere {
+  border-radius: 2px;
+  border: 1.5px solid var(--color-text);
+  background: none;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--font-size-sm);
+}
+[data-style='carnet'] .exo-lettre { background: var(--color-text); color: var(--color-bg); }
+[data-style='carnet'] .exo-nom { font-family: var(--font-display); font-size: 20px; font-weight: 700; line-height: 1.1; }
+[data-style='carnet'] .exo-objectif:hover { color: var(--color-text); border-color: var(--color-text); }
+[data-style='carnet'] .exo-bilan { font-family: var(--font-display); font-size: 15px; }
+/* Prescrit / réalisé : un tableau réglé, les lignes teintées selon le fait */
+[data-style='carnet'] .comparatif-entete {
+  border-bottom: 1px solid var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  text-transform: none;
+  letter-spacing: 0;
+}
+[data-style='carnet'] .serie-num { font-family: var(--font-display); font-size: var(--font-size-base); background: none; }
+[data-style='carnet'] .realise { font-family: var(--font-display); font-size: var(--font-size-base); font-weight: 700; }
+[data-style='carnet'] .btn-reaction:hover { color: var(--color-text); }
+[data-style='carnet'] .btn-reaction.pose { border-color: var(--color-text); background: var(--color-bg); }
+[data-style='carnet'] .reaction-option.active { border-color: var(--color-text); background: var(--color-bg-tertiary); }
 </style>

@@ -3,12 +3,14 @@
     <!-- Bandeau « Nuit néon » : le fond animé (WebGL) passe derrière la
          carte, qui reste lisible et cliquable par-dessus. -->
     <div class="niveau-bandeau">
-      <FondNeon class="niveau-fond" :intensite="0.9" />
+      <FondNeon v-if="!themeStore.carnet" class="niveau-fond" :intensite="0.9" />
       <button type="button" class="niveau-ligne" @click="ouvert = true" aria-label="Voir mes titres et comment gagner de l'XP">
-        <span class="niveau-icone"><i class="ti" :class="iconeActuelle"></i></span>
+        <!-- Nouveau thème : le niveau en tampon, le titre écrit à la main -->
+        <span v-if="themeStore.carnet" class="niveau-tampon"><small>niv.</small>{{ p.niveau }}</span>
+        <span v-else class="niveau-icone"><i class="ti" :class="iconeActuelle"></i></span>
         <span class="niveau-info">
           <span class="niveau-tete">
-            <strong>Niveau {{ p.niveau }}</strong>
+            <strong v-if="!themeStore.carnet">Niveau {{ p.niveau }}</strong>
             <span class="niveau-titre">{{ p.titre }}</span>
             <span v-if="p.serie_jours > 0" class="serie" :style="styleSerie" :title="`${p.serie_jours} jour(s) d'affilée`">
               <i class="ti ti-flame serie-flamme"></i>{{ p.serie_jours }} j
@@ -127,6 +129,7 @@ import { useProgressionStore, pourcentageNiveau } from '../../stores/progression
 import { animerNombre, mouvementReduit } from '../../animations/mouvement'
 import FondNeon from '../FondNeon.vue'
 import CarteTitre from './CarteTitre.vue'
+import { useThemeStore } from '../../stores/theme'
 
 // Rappel du barème pour l'athlète. Le calcul, lui, ne vit que côté API
 // (app/progression_calc.py) : garder ces libellés alignés dessus.
@@ -148,6 +151,7 @@ const DELAI_GAIN_MS = 1350
 export default {
   components: { FondNeon, CarteTitre },
   setup() {
+    const themeStore = useThemeStore()
     const store = useProgressionStore()
     const ouvert = ref(false)
     // Titre dont la carte est montrée en grand (échelle de « Mes titres »)
@@ -228,6 +232,7 @@ export default {
     watch(apercu, (b) => { if (b) nextTick(() => apercuEl.value?.focus({ preventScroll: true })) })
 
     return {
+      themeStore,
       p, ouvert, apercu, apercuEl, iconeActuelle, prochainTitre, estActuel, styleSerie, fr, BAREME,
       jaugeRemplie, xpTexte
     }
@@ -438,4 +443,63 @@ export default {
 @media (prefers-reduced-motion: reduce) {
   .serie-flamme, .jauge-remplie::after, .apercu-enter-active .carte-titre { animation: none; }
 }
+
+/* ===== Nouveau thème « carnet » (bêta, cf. stores/theme.js) ===== */
+/* Une ligne entre deux filets : le niveau en tampon rouge, le titre écrit à
+   la main, l'XP en jauge jaune — sans fond animé ni lueur */
+[data-style='carnet'] .niveau-bandeau {
+  border-top: 1px solid var(--color-border-strong);
+  border-bottom: 1px solid var(--color-border-strong);
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-style='carnet'] .niveau-ligne {
+  padding: var(--spacing-md) 2px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text);
+}
+[data-style='carnet'] .niveau-ligne:focus-visible { outline-color: var(--color-text); }
+[data-style='carnet'] .niveau-tampon {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid var(--color-accent);
+  color: var(--color-accent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 0.9;
+  transform: rotate(-8deg);
+}
+[data-style='carnet'] .niveau-tampon small { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+[data-style='carnet'] .niveau-info { gap: 4px; }
+[data-style='carnet'] .niveau-tete { align-items: baseline; }
+[data-style='carnet'] .niveau-titre { font-family: var(--font-plume); font-size: 28px; font-weight: 600; color: var(--color-text); }
+[data-style='carnet'] .serie {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: var(--font-size-base);
+}
+[data-style='carnet'] .serie-flamme { color: var(--color-accent); filter: none; }
+[data-style='carnet'] .jauge { height: 10px; border-radius: 0; background: var(--color-bg-tertiary); }
+[data-style='carnet'] .jauge-remplie { border-radius: 0; background: var(--color-surligneur); box-shadow: none; }
+[data-style='carnet'] .jauge-remplie::after { display: none; }
+[data-style='carnet'] .niveau-xp { font-family: var(--font-display); font-size: var(--font-size-sm); font-weight: 500; color: var(--color-text-secondary); }
+[data-style='carnet'] .xp-jour { color: var(--color-text); font-weight: 700; }
+[data-style='carnet'] .niveau-chevron { color: var(--color-text-muted); }
+[data-style='carnet'] .echelon.debloque .echelon-rond { background: transparent; border: 1.5px solid var(--color-text); color: var(--color-text); }
+[data-style='carnet'] .echelon.actuel { background: var(--color-bg-secondary); box-shadow: inset 3px 0 0 var(--color-accent); }
+[data-style='carnet'] .apercu-overlay { background: rgba(28, 26, 23, 0.78); backdrop-filter: none; -webkit-backdrop-filter: none; }
+[data-style='carnet'] .apercu-fermer { background: #F6F1E7; border-color: #F6F1E7; color: #1C1A17; }
+[data-style='carnet'] .apercu-fermer:hover:not(:disabled) { background: #FFFFFF; }
 </style>

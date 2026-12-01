@@ -1968,4 +1968,37 @@ export default {
 
   .serie-group-row { flex-direction: column; gap: var(--spacing-sm); }
 }
+
+/* ===== Nouveau thème « carnet » (bêta, cf. stores/theme.js) ===== */
+[data-style='carnet'] .detail-info h3 { font-size: 30px; font-weight: 700; line-height: 1.05; }
+/* La fiche du programme : quatre cases de formulaire sous un filet */
+[data-style='carnet'] .info-grid { gap: 0 var(--spacing-md); }
+[data-style='carnet'] .info-cell {
+  gap: 2px;
+  padding: var(--spacing-sm) 2px;
+  background: none;
+  border: none;
+  border-top: 1px solid var(--color-text);
+  border-radius: 0;
+}
+[data-style='carnet'] .info-cell label { color: var(--color-text-secondary); text-transform: none; letter-spacing: 0; }
+[data-style='carnet'] .info-valeur { font-family: var(--font-display); font-size: 28px; line-height: 1.05; }
+/* Les athlètes du programme, écrits à la suite comme une liste de noms */
+[data-style='carnet'] .athlete-chip {
+  padding: 2px 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  font-size: var(--font-size-base);
+  font-weight: 600;
+}
+[data-style='carnet'] .athlete-chip:not(:last-child)::after { content: ','; margin-left: -4px; color: var(--color-text-muted); }
+[data-style='carnet'] .mini-av { display: none; }
+[data-style='carnet'] .semaine-tab:hover { border-color: var(--color-text); }
+[data-style='carnet'] .semaine-tab.active { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); font-weight: 700; }
+[data-style='carnet'] .semaine-tab.semaine-add { color: var(--color-text); }
+[data-style='carnet'] .seance-block { border: 1px solid var(--color-border-strong); box-shadow: none; }
+[data-style='carnet'] .seance-nom { font-family: var(--font-display); font-size: 21px; font-weight: 700; line-height: 1.1; }
+[data-style='carnet'] .btn-icon-copier:hover { background: var(--color-bg-tertiary); color: var(--color-text); }
+[data-style='carnet'] .exo-count-badge { padding: 0; border-radius: 0; background: none; }
 </style>
